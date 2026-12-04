@@ -157,6 +157,7 @@ def evaluate(design, *, n_samples: int = 60_000, seed: int = 1) -> dict:
         metric=["d_efficiency", "average_prediction_variance", "g_efficiency", "degrees_of_freedom", "fds"],
         n_samples=n_samples,
         random_state=seed,
+        categorical_coding="orthogonal",  # the six-level compound coded so a balanced design scores 100
     )
 
 
