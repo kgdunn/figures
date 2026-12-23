@@ -11,7 +11,7 @@ N = 50
 # Treat every bulb in a bin as sitting at that bin's centre.
 mean = (centres * counts).sum() / N
 sd = np.sqrt((counts * (centres - mean) ** 2).sum() / (N - 1))
-print(f"mean = {mean:.0f}, sd = {sd:.1f}")            # 4127 and 78.9
+print(f"mean = {mean:.0f}, sd = {sd:.1f}")            # mean = 4127, sd = 78.9
 
 fig = pd.Series(counts, index=centres).plot.bar()
 fig.update_layout(xaxis_title_text="Energy required over 24 hours (W.h)",

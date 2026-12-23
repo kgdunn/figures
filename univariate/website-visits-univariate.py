@@ -22,6 +22,6 @@ fig = pd.DataFrame({"Normal quantiles": quantiles,
 fig.show()
 
 mean, sd = visits.mean(), visits.std()
-print(f"mean = {mean:.2f}, sd = {sd:.2f}")            # 22.23 and 8.33
+print(f"mean = {mean:.2f}, sd = {sd:.2f}")            # mean = 22.23, sd = 8.33
 inside = stats.norm.cdf((30 - mean) / sd) - stats.norm.cdf((10 - mean) / sd)
 print(f"P(10 < visits < 30) = {inside:.3f}")          # 0.753
