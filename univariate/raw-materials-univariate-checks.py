@@ -6,7 +6,8 @@ import pandas as pd
 pd.options.plotting.backend = "plotly"
 
 raw = pd.read_csv("https://openmv.net/file/raw-material-properties.csv")
-print(raw.shape)     # (36, 7): 36 observations of 7 columns
+# 36 observations of 7 columns
+print(raw.shape)     # (36, 7)
 
 labels = {
     "size1": "Particle size: level 1",

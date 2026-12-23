@@ -15,16 +15,18 @@ print(f"sd     = {salt.std():.1f}")           # 202.1
 # with the standard deviation for normally distributed data.
 print(f"MAD    = {median_abs_deviation(salt, scale='normal'):.1f}")   # 192.7
 q1, q3 = np.percentile(salt, [25, 75])
-print(f"IQR    = {q3 - q1:.0f}")              # 240 = 940 - 700
+# The quartiles are 700 and 940.
+print(f"IQR    = {q3 - q1:.0f}")              # 240
 
 fig = salt.plot.box()
 fig.update_layout(yaxis_title_text="Salt content (mg / 15mL serving)",
                   showlegend=False)
 fig.show()
 
-# Testing robustness: replace one value with an artificial outlier.
+# Testing robustness: replace one value with an artificial outlier. The mean and
+# the standard deviation move a long way; the median and the MAD hardly move.
 salt[1] = 91941
-print(f"mean   = {salt.mean():.0f}")          # 7845, not robust at all
-print(f"median = {salt.median():.0f}")        # 910, robust
-print(f"sd     = {salt.std():.0f}")           # 25268, way off
+print(f"mean   = {salt.mean():.0f}")          # 7845
+print(f"median = {salt.median():.0f}")        # 910
+print(f"sd     = {salt.std():.0f}")           # 25268
 print(f"MAD    = {median_abs_deviation(salt, scale='normal'):.1f}")   # 222.4

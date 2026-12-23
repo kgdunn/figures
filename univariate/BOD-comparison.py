@@ -9,7 +9,7 @@ bod = pd.DataFrame({
     "Dilution": [11, 26, 18, 16, 20, 12, 8, 26, 12, 17, 14],
     "Manometric": [25, 3, 27, 30, 33, 16, 28, 27, 12, 32, 16],
 })
-print(bod.mean().round(1).to_dict())     # 16.4 and 22.6
+print(bod.mean().round(1).to_dict())     # {'Dilution': 16.4, 'Manometric': 22.6}
 
 # Plot the differences before calculating anything.
 bod["Difference"] = bod["Dilution"] - bod["Manometric"]
