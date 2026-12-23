@@ -9,15 +9,14 @@ scripts (``simulate-dice-CLT.R``, ``normal-distribution-standardized.R``,
   (M = 1, 2, 4, 6, 8, 10), matching the chapter's inline code (N = 500).
 - ``normal-distribution-standardized.png``: the standard normal density
   with the 1, 2, and 3 sigma distances marked from the centre.
-- ``show-pnorm-and-qnorm.png``: the cumulative distribution, with one
-  arrow tracing z -> area (``pnorm`` in R, ``norm.cdf`` in Python) and
-  one tracing area -> z (``qnorm`` / ``norm.ppf``).
+- ``show-norm-cdf-and-ppf.png``: the cumulative distribution, with one
+  arrow tracing z -> area (``norm.cdf``) and one tracing area -> z
+  (``norm.ppf``).
 - ``qqplot-derivation.png``: the hand-constructed q-q plot of the ten
   batch yields used in the chapter, on the standardized scale.
-- ``qqplot-from-R.png``: the same ten yields in a basic q-q plot (in the
-  original units, with the quartile reference line), and next to it the
-  version with a 95% confidence envelope. The filename is historical:
-  the chapter shows how to draw both versions in R and in Python.
+- ``qqplot-basic-and-envelope.png``: the same ten yields in a basic q-q
+  plot (in the original units, with the quartile reference line), and
+  next to it the version with a 95% confidence envelope.
 - ``qqplot-comparison.png``: 2000 samples from an F(200, 150)
   distribution; the histogram looks normal, the q-q plot shows the
   heavy right tail.
@@ -150,7 +149,7 @@ def show_pnorm_and_qnorm(outdir: pathlib.Path) -> None:
     ax.plot(z, stats.norm.cdf(z), color=BLUE, linewidth=3)
     ax.axvline(0, color=GREY, linestyle=":", linewidth=1)
 
-    # z -> cumulative area: pnorm(...) in R, norm.cdf(...) in Python.
+    # z -> cumulative area: norm.cdf(...).
     z1 = -0.5
     a1 = stats.norm.cdf(z1)
     ax.plot([z1, z1], [0, a1], color=VERMILLION, linewidth=2)
@@ -159,10 +158,10 @@ def show_pnorm_and_qnorm(outdir: pathlib.Path) -> None:
         arrowprops=dict(arrowstyle="->", color=VERMILLION, linewidth=2),
     )
     ax.plot(z1, a1, "o", color=VERMILLION, markersize=9)
-    ax.text(-2.35, a1 + 0.06, "start with $z$, read off the\narea: pnorm(...)\nor norm.cdf(...)",
+    ax.text(-2.35, a1 + 0.06, "start with $z$, read off the\narea: norm.cdf(...)",
             color=VERMILLION, ha="center", fontsize=17)
 
-    # Cumulative area -> z: qnorm(...) in R, norm.ppf(...) in Python.
+    # Cumulative area -> z: norm.ppf(...).
     a2 = 0.8413
     z2 = stats.norm.ppf(a2)
     ax.plot([-4, z2], [a2, a2], color=ORANGE, linewidth=2)
@@ -171,7 +170,7 @@ def show_pnorm_and_qnorm(outdir: pathlib.Path) -> None:
         arrowprops=dict(arrowstyle="->", color=ORANGE, linewidth=2),
     )
     ax.plot(z2, a2, "o", color=ORANGE, markersize=9)
-    ax.text(2.35, 0.42, "start with the area,\nread off $z$: qnorm(...)\nor norm.ppf(...)",
+    ax.text(2.35, 0.42, "start with the area,\nread off $z$: norm.ppf(...)",
             color="#9A6A00", ha="center", fontsize=17)
 
     ax.set_xlabel("$z$")
@@ -179,7 +178,7 @@ def show_pnorm_and_qnorm(outdir: pathlib.Path) -> None:
     ax.set_ylim(0, 1.0)
     ax.set_xlim(-4, 4)
     ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
-    save(fig, outdir, "show-pnorm-and-qnorm.png")
+    save(fig, outdir, "show-norm-cdf-and-ppf.png")
 
 
 def qq_derivation(outdir: pathlib.Path) -> None:
@@ -247,7 +246,7 @@ def qq_basic_and_envelope(outdir: pathlib.Path) -> None:
     # Keep the y-axis spanning just the data, as R drew it; the wide
     # confidence envelope is clipped rather than stretching the axis.
     axes[0].set_ylim(66, 98)
-    save(fig, outdir, "qqplot-from-R.png")
+    save(fig, outdir, "qqplot-basic-and-envelope.png")
 
 
 def qq_comparison(outdir: pathlib.Path) -> None:

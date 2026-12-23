@@ -26,6 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.stats import norm, t
 
+mpl.rcParams["font.family"] = "DejaVu Sans"  # ships with matplotlib, so the figure is the same on any machine
 DPI = 150
 GREY, STRIPE = "#b3b3b3", "#e6e6e6"
 
@@ -42,25 +43,10 @@ def sig(value: float, figures: int) -> str:
     return f"{value:.{max(decimals, 0)}f}"
 
 
-def draw_table(
-    ax,
-    header,
-    rows,
-    *,
-    bold_row: int | None = None,
-    fontsize: float = 11,
-    first_width: float = 1,
-):
-    """Draw a striped table that fills the axes; ``first_width`` is the first column's width against the others."""
+def draw_table(ax, header, rows, *, widths=None, bold_row: int | None = None, fontsize: float = 11):
+    """Draw a striped table that fills the axes; ``widths`` are the columns' widths against each other."""
     ax.axis("off")
-    widths = [first_width, *[1] * (len(header) - 1)]
-    table = ax.table(
-        cellText=rows,
-        colLabels=header,
-        cellLoc="center",
-        bbox=[0, 0, 1, 1],
-        colWidths=widths,
-    )
+    table = ax.table(cellText=rows, colLabels=header, cellLoc="center", bbox=[0, 0, 1, 1], colWidths=widths)
     table.auto_set_font_size(False)
     table.set_fontsize(fontsize)
     for (row, _), cell in table.get_celld().items():
@@ -121,12 +107,14 @@ def main(outdir: pathlib.Path) -> None:
         fig.add_axes([0.09, 0.355, 0.39, 0.32]),
         ["z", "q = cumulative area under\nthe normal distribution"],
         [[f"{z:.2f}", sig(q, 4)] for z, q in zip(Z_VALUES, area_below)],
+        widths=[1, 1.5],
         bold_row=Z_VALUES.index(0),
     )
     draw_table(
         fig.add_axes([0.57, 0.355, 0.39, 0.32]),
         ["q = cumulative area under\nthe normal distribution", "z"],
         [[f"{q:g}", sig(z, 4)] for q, z in zip(AREAS, z_for_area)],
+        widths=[1.5, 1],
         bold_row=AREAS.index(0.5),
     )
 
@@ -173,7 +161,7 @@ def main(outdir: pathlib.Path) -> None:
             for dof in DEGREES_OF_FREEDOM
         ],
         fontsize=10.5,
-        first_width=1.7,
+        widths=[1.7, *[1] * len(TAIL_AREAS)],
     )
 
     fig.savefig(outdir / "Statistical-tables.png", dpi=DPI, facecolor="white")
