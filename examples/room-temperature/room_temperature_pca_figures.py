@@ -1,8 +1,9 @@
 """Room-temperature figures for the latent variable chapter.
 
-Four committed PNGs, replacing the base-R output of ``temperature-data.R``,
-the lattice cube it drew, ``room-temperature-plots.py``, and the Python 2
-scripts that pasted panels together (``temperature-data-combine.py``,
+Five committed PNGs, replacing the base-R output of ``temperature-data.R``,
+the lattice cube it drew, the empty cube of ``3d-example.R``,
+``room-temperature-plots.py``, and the Python 2 scripts that pasted panels
+together (``temperature-data-combine.py``,
 ``room-temperature-plots-combine.py``):
 
 - ``room-temperature-plots.png``: the four thermometers over three days,
@@ -13,8 +14,11 @@ scripts that pasted panels together (``temperature-data-combine.py``,
   spreads its weight evenly over four correlated variables.
 - ``temperatures-SPE-after-one-PC.png``: the squared prediction error of
   each observation against a one-component model, with a 95% limit.
+- ``3d-example-empty.png``: an empty box with the two scores on its base
+  and the SPE as its height. An exercise asks the reader to describe the
+  plot that belongs in it, so it holds no data.
 
-All four are computed from the published dataset rather than regenerated
+The first four are computed from the published dataset rather than regenerated
 from a random seed, which is what ``room-temperature-plots.py`` did, so the
 figures and the reader's own download agree.
 
@@ -47,6 +51,7 @@ Usage
 
 from __future__ import annotations
 
+import itertools
 import pathlib
 import sys
 
@@ -219,6 +224,28 @@ def spe_plot(scaled: pd.DataFrame, scores: np.ndarray, loadings: np.ndarray,
     save(fig, outdir, "temperatures-SPE-after-one-PC.png")
 
 
+def empty_axes(outdir: pathlib.Path) -> None:
+    fig = plt.figure(figsize=(7, 7))
+    ax = fig.add_subplot(projection="3d")
+    ax.view_init(elev=20, azim=-120)
+    ax.set_axis_off()
+    ax.set_box_aspect((1, 1, 1))
+    # From this angle the corner (1, 1, 0) is behind the box, so the three
+    # edges that meet there are dashed.
+    hidden = (1, 1, 0)
+    corners = list(itertools.product((0, 1), repeat=3))
+    for start, end in itertools.combinations(corners, 2):
+        # An edge joins two corners that differ in one coordinate only.
+        if sum(a != b for a, b in zip(start, end)) == 1:
+            ax.plot(*zip(start, end), color="black", linewidth=2,
+                    linestyle="--" if hidden in (start, end) else "-")
+    centred = {"ha": "center", "va": "center", "fontsize": 22}
+    ax.text(0.5, -0.12, -0.08, "$t_1$", **centred)
+    ax.text(-0.12, 0.5, -0.08, "$t_2$", **centred)
+    ax.text(-0.12, 1.12, 0.5, "SPE", **centred)
+    save(fig, outdir, "3d-example-empty.png")
+
+
 def main(outdir: pathlib.Path) -> None:
     data = temperatures()
     scaled = autoscale(data)
@@ -234,6 +261,7 @@ def main(outdir: pathlib.Path) -> None:
     two_and_three_dimensions(data, outdir)
     first_loading(loadings, outdir)
     spe_plot(scaled, scores, loadings, outdir)
+    empty_axes(outdir)
 
 
 if __name__ == "__main__":
