@@ -36,7 +36,8 @@ def lenth(coeffs, alpha=0.05):
     s0 = 1.5 * np.median(a)
     pse = 1.5 * np.median(a[a < 2.5 * s0])
     me = stats.t.ppf(1 - alpha / 2, m / 3) * pse
-    sme = stats.t.ppf(1 - (alpha / 2) / m, m / 3) * pse
+    # The simultaneous margin uses the quantile the book gives: gamma = (1 + (1 - alpha)^(1/m)) / 2.
+    sme = stats.t.ppf((1 + (1 - alpha) ** (1 / m)) / 2, m / 3) * pse
     return pse, me, sme
 
 

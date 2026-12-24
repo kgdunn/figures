@@ -158,7 +158,6 @@ def course_website_visits(outdir: pathlib.Path) -> None:
     ax.set_yticks([])
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title("The same data as a sparkline", fontsize=15)
     save(fig, outdir, "course-website-visits.png")
 
 

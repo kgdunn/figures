@@ -105,33 +105,31 @@ def explain_shewhart(outdir: pathlib.Path) -> None:
 
 
 def explain_weights(outdir: pathlib.Path) -> None:
-    N = 12
-    shewhart = np.zeros(N)
-    shewhart[-1] = 1.0
-    cusum = np.full(N, 1 / N)
-    ma = np.zeros(N)
-    ma[-5:] = 0.2
-    lam = 0.6
-    ewma = np.array([lam * (1 - lam) ** (N - 1 - i) for i in range(N)])
-
-    panels = [
-        (shewhart, "Shewhart weights"),
-        (cusum, f"CUSUM weights; each weight is {1 / N:.4f}"),
-        (ma, "MA weights when N = 5"),
-        (ewma, r"EWMA weights when $\lambda = 0.6$"),
-    ]
-    ticklabels = ["", "", "", "", "", "...", "", "t-4", "", "t-2", "", "t"]
-    fig, axes = plt.subplots(2, 2, figsize=(9, 7), sharey=True)
-    for ax, (weights, title) in zip(axes.flat, panels):
+    # The weights, the panel order and the axis follow the code printed in the
+    # book: 12 data points, the newest at lag 0, and lambda = 0.4.
+    n_points, lam = 12, 0.4
+    lags = np.arange(n_points)
+    weights = {
+        "Shewhart": np.where(lags == 0, 1.0, 0.0),
+        "Moving average (n = 5)": np.where(lags < 5, 1 / 5, 0.0),
+        rf"EWMA ($\lambda$ = {lam})": lam * (1 - lam) ** lags,
+        f"CUSUM; each weight is {1 / n_points:.4f}": np.full(n_points, 1 / n_points),
+    }
+    fig, axes = plt.subplots(2, 2, figsize=(9, 7), sharex=True, sharey=True)
+    for ax, (title, w) in zip(axes.flat, weights.items()):
         ax.grid(color=GRID, linewidth=0.8)
-        markers, stems, base = ax.stem(np.arange(N), weights, basefmt="k-")
+        markers, stems, base = ax.stem(lags, w, basefmt="k-")
         plt.setp(stems, color=BLUE, linewidth=2)
         plt.setp(markers, color=BLUE, markersize=7)
         plt.setp(base, linewidth=1)
         ax.set_title(title, fontsize=13)
-        ax.set_xticks(np.arange(N), ticklabels, fontsize=12)
+        ax.set_xticks(lags[::2])
         ax.set_ylim(0, 1.05)
-        ax.tick_params(axis="y", labelsize=12)
+        ax.tick_params(labelsize=12)
+    for ax in axes[1]:
+        ax.set_xlabel("Lag (0 = most recent observation)", fontsize=13)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Weight", fontsize=13)
     save(fig, outdir, "explain-weights-for-process-monitoring.png")
 
 

@@ -201,7 +201,7 @@ def surface_with_interaction(outdir: pathlib.Path) -> None:
                     antialiased=True, shade=True)
     dress(ax, [390, 395, 400], [0.5, 0.875, 1.25], [77, 88])
     handles = [
-        mpl.lines.Line2D([], [], color=ORANGE, linewidth=1.5, label="Least squares plane"),
+        mpl.lines.Line2D([], [], color=ORANGE, linewidth=1.5, label="Least squares surface"),
         mpl.patches.Patch(facecolor=BLUE, label="True response surface"),
     ]
     ax.legend(handles=handles, loc="upper left", frameon=False, bbox_to_anchor=(-0.02, 0.97))

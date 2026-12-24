@@ -121,14 +121,14 @@ def frequency_histogram(outdir: pathlib.Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(15, 7), sharex=True)
     for ax, density, ylabel in (
         (axes[0], False, f"Frequency (N = {N})"),
-        (axes[1], True, "Relative density"),
+        (axes[1], True, "Density"),
     ):
         ax.grid(axis="y", color=GRID, linewidth=0.8)
         ax.hist(values, bins=bins, density=density, color=BLUE, edgecolor="white")
         ax.set_xlabel("Random values")
         ax.set_ylabel(ylabel)
     axes[0].set_title("Frequency histogram (counts)")
-    axes[1].set_title("Relative-density histogram (area = 1)")
+    axes[1].set_title("Density histogram (area = 1)")
     save(fig, outdir, "frequency-histogram.png")
 
 

@@ -6,7 +6,7 @@ a screenshot of R's ``car::scatterplot`` output) and by a Python 2 era
 ``scatterplot-with-histograms.py``:
 
 - ``scatterplot-figures.png``: two side-by-side scatter plots. Left:
-  tray temperature against product vapour pressure from the
+  a column temperature against product vapour pressure from the
   distillation-tower dataset (https://openmv.net/info/distillation-tower,
   columns Temp9 and VapourPressure), a causal relationship. Right:
   simulated number of white scalp hairs against bone mineral density,
@@ -79,9 +79,10 @@ def load_panels():
     vapour_pressure = tower["VapourPressure"].to_numpy()
 
     rng = np.random.default_rng(21)
-    white_hairs = np.round(rng.normal(loc=500, scale=250, size=50))
-    white_hairs = np.clip(white_hairs, 20, None)
-    bmd = -0.25 * white_hairs + 1550 + rng.normal(scale=25, size=50)
+    # The simulation in the book's example: an areal density in g/cm^2,
+    # the unit a DXA scan reports.
+    white_hairs = np.round(rng.normal(loc=500, scale=150, size=50))
+    bmd = -0.0005 * white_hairs + 1.15 + rng.normal(scale=0.05, size=50)
     return (temperature, vapour_pressure), (white_hairs, bmd)
 
 
@@ -89,10 +90,10 @@ def draw(outdir: pathlib.Path, with_regression: bool, name: str) -> None:
     (temperature, vapour_pressure), (white_hairs, bmd) = load_panels()
     panels = [
         (temperature, vapour_pressure,
-         "Tray temperature [°F]", "Vapour pressure [kPa]"),
+         "Temperature [°F]", "Vapour pressure [kPa]"),
         (white_hairs, bmd,
-         "Number of white hairs per square inch of scalp",
-         "Bone mineral density [kg/m$^3$]"),
+         "Number of white hairs\nper square inch of scalp",
+         "Bone mineral density [g/cm$^2$]"),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(12, 6))
     for ax, (x, y, xlabel, ylabel) in zip(axes, panels):

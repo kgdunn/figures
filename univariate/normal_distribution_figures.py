@@ -193,7 +193,7 @@ def qq_derivation(outdir: pathlib.Path) -> None:
     ax.plot(lims, lims, color=GREY, linestyle="--", linewidth=1.5,
             label="45 degree line")
     ax.plot(theoretical, z_sorted, "o", color=BLUE, markersize=9)
-    ax.set_xlabel("Theoretical quantile from the normal distribution")
+    ax.set_xlabel("Theoretical normal quantile")
     ax.set_ylabel("Standardized, sorted yield values")
     ax.set_xlim(lims)
     ax.set_ylim(lims)
@@ -262,7 +262,7 @@ def qq_comparison(outdir: pathlib.Path) -> None:
     ax.plot(grid, kde(grid), color="black", linewidth=1.5)
     ax.set_title("Are these data from a normal distribution?")
     ax.set_xlabel("2000 samples from an F(200, 150) distribution")
-    ax.set_ylabel("Relative density")
+    ax.set_ylabel("Density")
 
     ax = axes[1]
     ax.grid(color=GRID, linewidth=0.8)

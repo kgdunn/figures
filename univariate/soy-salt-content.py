@@ -1,4 +1,4 @@
-# Salt content, mg per 15 mL serving, for 13 soy sauces.
+# Sodium content, mg per 15 mL serving, for 13 soy sauces.
 import numpy as np
 import pandas as pd
 from scipy.stats import median_abs_deviation
@@ -19,7 +19,7 @@ q1, q3 = np.percentile(salt, [25, 75])
 print(f"IQR    = {q3 - q1:.0f}")              # 240
 
 fig = salt.plot.box()
-fig.update_layout(yaxis_title_text="Salt content (mg / 15mL serving)",
+fig.update_layout(yaxis_title_text="Sodium content (mg per 15 mL serving)",
                   showlegend=False)
 fig.show()
 
