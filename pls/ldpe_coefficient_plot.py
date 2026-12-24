@@ -81,9 +81,9 @@ def main(outdir: pathlib.Path) -> None:
     ax.set_ylabel("X-variables")
     handles = [
         mpl.patches.Patch(facecolor=ORANGE_FILL, edgecolor=ORANGE,
-                          label="Raises conversion"),
+                          label="Positive coefficient"),
         mpl.patches.Patch(facecolor=BLUE_FILL, edgecolor=BLUE,
-                          label="Lowers conversion"),
+                          label="Negative coefficient"),
     ]
     ax.legend(handles=handles, loc="lower right", frameon=False)
     fig.savefig(outdir / "coefficient-plot-LDPE-A-is-6.png", dpi=DPI, bbox_inches="tight")

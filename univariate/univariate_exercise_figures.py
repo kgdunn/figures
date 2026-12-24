@@ -6,7 +6,7 @@ scripts (``soy-salt-content.R``, ``raw-materials-univariate-checks.R``,
 ``batch-yields.R``). These serve the "describe a distribution" and
 "check for normality" questions in ``univariate-review/univariate-exercises.rst``:
 
-- ``soy-salt-content.png``: box plot of the salt content of 13 soy
+- ``soy-salt-content.png``: box plot of the sodium content of 13 soy
   sauces, the data printed in the exercise itself.
 - ``size1.png``, ``size2.png``, ``size3.png``, ``density1.png``,
   ``density2.png``, ``density3.png``: index plots of the six powder
@@ -84,7 +84,7 @@ mpl.rcParams.update(
     }
 )
 
-# Salt content of 13 soy sauces, mg per 15 mL serving, as printed in the
+# Sodium content of 13 soy sauces, mg per 15 mL serving, as printed in the
 # exercise (Globe and Mail, 24 September 2009).
 SALT = [460, 520, 580, 700, 760, 770, 890, 910, 920, 940, 960, 1060, 1100]
 
@@ -206,7 +206,7 @@ def soy_salt(outdir: pathlib.Path) -> None:
 
     fig, ax = plt.subplots(figsize=(6, 6))
     styled_boxplot(ax, [salt], [""])
-    ax.set_ylabel("Salt content (mg / 15mL serving)")
+    ax.set_ylabel("Sodium content [mg per 15 mL serving]")
     ax.set_xticks([])
     save(fig, outdir, "soy-salt-content.png")
 

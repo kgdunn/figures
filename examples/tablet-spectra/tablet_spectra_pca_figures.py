@@ -9,9 +9,9 @@ the Python 2 script ``pharma-spectra.py``:
 - ``spectral-data-SPE-per-tablet.png``: the residual distance of every
   tablet from the model plane, for the same three model sizes.
 - ``spectral-data-t1-t2-scoreplot.png``: the score plot with the 95% and
-  99% Hotelling's T-squared ellipses.
-- ``spectral-data-T2-lineplot.png``: T-squared per tablet against those
-  same two limits.
+  99% Hotelling's T-squared ellipses, at the limits for two components.
+- ``spectral-data-T2-lineplot.png``: T-squared per tablet, from three
+  components, against the 95% and 99% limits for three components.
 
 ``pharma-spectra.py`` read a JCAMP-DX file from a path on a machine that no
 longer exists, so the figure could not be regenerated at all. Everything
@@ -274,7 +274,13 @@ def main(outdir: pathlib.Path) -> None:
     raw_spectra_plot(data, outdir)
     r2_per_wavelength(r2, outdir)
     spe_per_tablet(spe, outdir)
-    score_plot(scores, spread, explained, limits, outdir)
+    # The score plot shows two scores, so its ellipses take the limits for two
+    # components; the line plot above them is T-squared for all three.
+    ellipse_limits = {c: t2_limit(n_rows, 2, c) for c in (0.95, 0.99)}
+    print(f"T² limits with 2 components: 95% {ellipse_limits[0.95]:.3f}, 99% {ellipse_limits[0.99]:.3f}")
+    t2_two = ((scores[:, :2] / spread[:2]) ** 2).sum(axis=1)
+    print(f"tablets outside the 95% ellipse: {int((t2_two > ellipse_limits[0.95]).sum())}")
+    score_plot(scores, spread, explained, ellipse_limits, outdir)
     t2_line_plot(t2, limits, outdir)
 
 
