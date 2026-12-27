@@ -53,12 +53,13 @@ BATCH = 54
 
 mpl.rcParams.update(
     {
+        # The book shows these figures about 650 pixels (6.5 inches) wide, so the text is sized for that.
         "font.size": 11,
         "axes.titlesize": 12,
         "axes.labelsize": 11,
         "xtick.labelsize": 10,
         "ytick.labelsize": 10,
-        "legend.fontsize": 10,
+        "legend.fontsize": 11,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.axisbelow": True,
@@ -92,7 +93,7 @@ def one_axis(batch: pd.DataFrame, outdir: pathlib.Path) -> None:
 def panels(batches: dict[int, pd.DataFrame], outdir: pathlib.Path, name: str, *, context: bool) -> None:
     """One panel per tag on a shared time axis; with ``context``, the other batches in grey behind batch 54."""
     tags = list(batches[BATCH].columns)
-    fig, axes = plt.subplots(2, 5, figsize=(13, 4.9), sharex=True, layout="constrained")
+    fig, axes = plt.subplots(2, 5, figsize=(10, 4.6), sharex=True, layout="constrained")
     for ax, tag in zip(axes.ravel(), tags, strict=True):
         ax.grid(color=GRID, linewidth=0.6)
         if context:
@@ -104,12 +105,12 @@ def panels(batches: dict[int, pd.DataFrame], outdir: pathlib.Path, name: str, *,
         ax.set_xlim(1, 100)
         ax.set_xticks([1, 50, 100])
         ax.yaxis.set_major_locator(MaxNLocator(nbins=3))
-    for ax in axes[-1]:
-        ax.set_xlabel("Sample [aligned time]")
+    fig.supxlabel("Sample [aligned time]", fontsize=11, color=INK)
     handles = [Line2D([], [], color=VERMILLION, linewidth=2.0, label=f"batch {BATCH}")]
     if context:
         handles.append(Line2D([], [], color=CONTEXT, linewidth=0.8, alpha=0.6, label=f"the other {len(batches) - 1} batches"))
-    axes[0, 0].legend(handles=handles, loc="lower right", frameon=False, handlelength=1.4, borderaxespad=0.2)
+    # Above the panels, where no trajectory runs.
+    fig.legend(handles=handles, loc="outside upper left", ncols=2, frameon=False, handlelength=1.6)
     save(fig, outdir, name)
 
 
