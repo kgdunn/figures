@@ -29,6 +29,15 @@ while it was out (Simca 15 User Guide, section 16.8.1). The figure
 therefore sets two element-wise predictors against each other, not an
 element-wise scheme against a row-wise one.
 
+The two curves are also two statistics, and the legend names each.
+Simca-P reports a cumulative Q-squared: one minus the product, over the
+components, of PRESS/SS, where SS is the residual sum of squares that
+the previous component left (same guide, sections 16.5.5 and 16.8.1).
+``process_improve`` reports one minus PRESS over the total sum of
+squares for the model with that many components. The recorded values
+follow the guide: the fourth ratio is 1.100, its limit for a component
+that is not significant.
+
 ProSensus Multivariate is left out of the comparison figure: that software
 is no longer available, so a reader cannot check the curve or reproduce it.
 Its recorded numbers stay in ``Q2`` below and it keeps its own
@@ -329,9 +338,9 @@ def q2_comparison(outdir: pathlib.Path) -> None:
     fig, ax = plt.subplots(figsize=(11, 5.5))
     ax.grid(axis="y", color=GRID, linewidth=0.8)
     ax.plot(components, Q2["Simca-P 11.5"], "-o", color=ORANGE, linewidth=2.2,
-            markersize=8, label="Simca-P 11.5 (2006), element-wise (Krzanowski)")
+            markersize=8, label="Simca-P 11.5: cumulative $Q^2$ (Krzanowski)")
     ax.plot(components, q2, "-^", color=GREEN, linewidth=2.6, markersize=9,
-            label="process_improve, element-wise k-fold")
+            label="process_improve: $Q^2_A$ (element-wise k-fold)")
     # The band is the spread over five fold permutations. It is narrow
     # enough to be worth stating rather than leaving the reader to wonder.
     ax.fill_between(components, q2 - q2_se, q2 + q2_se, color=GREEN, alpha=0.25,
@@ -346,7 +355,11 @@ def q2_comparison(outdir: pathlib.Path) -> None:
     ax.set_xlabel("Number of components")
     ax.set_ylabel("Cross-validated $Q^2$")
     ax.set_ylim(0, 1.05)
-    ax.legend(loc="lower left", frameon=False)
+    # Under the note and right of the dashed line, where neither curve runs:
+    # the lower left corner put the longer labels across the band at six
+    # and seven components.
+    ax.legend(loc="lower left", bbox_to_anchor=(2.0, 0.45), bbox_transform=ax.transData,
+              frameon=False)
     fig.tight_layout()
     save(fig, outdir, "q2-across-packages.png")
 
