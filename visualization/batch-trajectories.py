@@ -83,7 +83,7 @@ def one_axis(batch: pd.DataFrame, outdir: pathlib.Path) -> None:
     fig, ax = plt.subplots(figsize=(9, 4.2), layout="constrained")
     for tag in batch.columns:
         ax.plot(batch.index, batch[tag], linewidth=1.6, label=tag)
-    ax.set_xlabel("Sample [aligned time]")
+    ax.set_xlabel("Sample")
     ax.set_ylabel("Scaled value")
     ax.set_xlim(1, 100)
     ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
@@ -105,7 +105,7 @@ def panels(batches: dict[int, pd.DataFrame], outdir: pathlib.Path, name: str, *,
         ax.set_xlim(1, 100)
         ax.set_xticks([1, 50, 100])
         ax.yaxis.set_major_locator(MaxNLocator(nbins=3))
-    fig.supxlabel("Sample [aligned time]", fontsize=11, color=INK)
+    fig.supxlabel("Sample", fontsize=11, color=INK)
     handles = [Line2D([], [], color=VERMILLION, linewidth=2.0, label=f"batch {BATCH}")]
     if context:
         handles.append(Line2D([], [], color=CONTEXT, linewidth=0.8, alpha=0.6, label=f"the other {len(batches) - 1} batches"))
