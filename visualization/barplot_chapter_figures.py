@@ -9,9 +9,11 @@ screenshots of an Apple Numbers spreadsheet:
   chapter's example of why time-ordered categories belong on a line
   plot. The numbers match the chapter's inline code.
 - ``hatched-barplot.png``: the chapter's deliberately poor example of
-  cross-hatching (the classic Death Rates in Virginia stacked bars).
-  The hatching IS the point being criticised, so it stays; only the
-  rendering is refreshed.
+  cross-hatching (the classic Death Rates in Virginia data). The
+  hatching IS the point being criticised, so it stays. The bars stand
+  side by side, as in ``barplot(VADeaths, beside = TRUE)``: stacked, as
+  the R original drew them, each bar added the rates of five age groups,
+  and that sum is the death rate of no group.
 - ``barplot-example-expenses.png``: a horizontal bar plot of household
   expenses with the category axis and the value axis called out, since
   the surrounding prose defines both terms.
@@ -113,23 +115,27 @@ def barplot_vs_lineplot(outdir: pathlib.Path) -> None:
 def hatched_barplot(outdir: pathlib.Path) -> None:
     # Deliberately busy: this figure illustrates the advice AGAINST
     # cross-hatching, so each age group keeps a distinct hatch pattern.
+    # One bar per age group, side by side: every bar starts at zero and
+    # shows one rate. The rates of different age groups are never added.
     hatches = ["////", "\\\\\\\\", "xxxx", "----", "++++"]
-    fig, ax = plt.subplots(figsize=(7, 7))
+    width = 0.8 / len(VA_AGE_GROUPS)
+    fig, ax = plt.subplots(figsize=(10, 6.5))
     ax.grid(axis="y", color=GRID, linewidth=0.8)
     x = np.arange(len(VA_DEATHS))
-    bottom = np.zeros(len(VA_DEATHS))
-    for age, hatch in zip(VA_AGE_GROUPS, hatches):
-        heights = np.array([VA_DEATHS[group][VA_AGE_GROUPS.index(age)]
-                            for group in VA_DEATHS])
+    for number, (age, hatch) in enumerate(zip(VA_AGE_GROUPS, hatches)):
+        heights = [rates[number] for rates in VA_DEATHS.values()]
+        offset = (number - (len(VA_AGE_GROUPS) - 1) / 2) * width
         ax.bar(
-            x, heights, bottom=bottom, width=0.7, label=age,
+            x + offset, heights, width=width, label=age,
             facecolor="white", edgecolor="black", hatch=hatch, linewidth=0.8,
         )
-        bottom += heights
-    ax.set_xticks(x, list(VA_DEATHS), fontsize=11)
+    ax.set_xticks(x, list(VA_DEATHS))
+    ax.tick_params(axis="x", length=0)
     ax.set_ylabel("Death rate per 1000 population per year")
+    ax.set_ylim(0, 90)  # room for the legend above the tallest bar (71.1)
     ax.set_title("Death rates in Virginia, 1940")
-    ax.legend(title="Age group", fontsize=10, loc="upper left")
+    ax.legend(title="Age group", ncols=len(VA_AGE_GROUPS), loc="upper center",
+              columnspacing=1.2, handlelength=1.8)
     save(fig, outdir, "hatched-barplot.png")
 
 
