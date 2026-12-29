@@ -181,7 +181,7 @@ figure.
 
 If you use these figures, please cite the book:
 
-> Dunn, K. G. (2010–2026). *Process Improvement using Data* (CC BY-SA 4.0). Zenodo.
+> Dunn, K. G. (2010–2027). *Process Improvement using Data* (CC BY-SA 4.0). Zenodo.
 > https://doi.org/10.5281/zenodo.20284934
 
 - Book: <https://learnche.org/pid>
