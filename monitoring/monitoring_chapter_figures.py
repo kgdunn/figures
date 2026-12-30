@@ -41,6 +41,7 @@ import matplotlib as mpl
 
 mpl.use("Agg")
 
+import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -64,6 +65,8 @@ DEMO_TARGET = 10.0
 DEMO_SD = 1.5
 DEMO_DRIFT_FROM = 150
 DEMO_DRIFT_STEP = 0.09
+DEMO_START = "2026-03-02T06:00"  # the time of the first sample
+DEMO_MINUTES = 5  # the sampling interval
 
 DPI = 300
 
@@ -256,15 +259,21 @@ def figure_demo(out: pathlib.Path) -> None:
     series[DEMO_DRIFT_FROM:] += np.arange(n_drift) * DEMO_DRIFT_STEP
     ucl, lcl = DEMO_TARGET + 3 * DEMO_SD, DEMO_TARGET - 3 * DEMO_SD
 
+    # Clock time on the x-axis, as in the book's code: one sample every
+    # DEMO_MINUTES minutes, starting at DEMO_START.
+    times = np.datetime64(DEMO_START) + np.arange(DEMO_N) * np.timedelta64(DEMO_MINUTES, "m")
+
     fig, ax = plt.subplots(figsize=(12, 4))
-    ax.plot(series, "-", color="black", lw=1.2)
+    ax.plot(times, series, "-", color="black", lw=1.2)
     ax.axhline(DEMO_TARGET, color="grey", ls=":")
     ax.axhline(ucl, color="red")
     ax.axhline(lcl, color="red")
-    ax.text(2, ucl + 0.25, "UCL", fontsize=12)
-    ax.text(2, lcl + 0.25, "LCL", fontsize=12)
+    ax.text(times[2], ucl + 0.25, "UCL", fontsize=12)
+    ax.text(times[2], lcl + 0.25, "LCL", fontsize=12)
+    ax.xaxis.set_major_locator(mdates.HourLocator(byhour=range(0, 24, 2)))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.set_title("Tank temperature, TC241 [degC]")
-    ax.set_xlabel("Time sequence order")
+    ax.set_xlabel(f"Time of day (one sample every {DEMO_MINUTES} minutes)")
     ax.set_ylabel("TC241 [degC]")
     fig.tight_layout()
     fig.savefig(out / "demo-of-monitoring-chart.png", dpi=DPI)
