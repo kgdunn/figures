@@ -144,7 +144,7 @@
          sodipodi:role="line"
          id="tspan3600"
          x="421"
-         y="856.36218">Watermellon</tspan></text>
+         y="856.36218">Watermelon</tspan></text>
     <text
        xml:space="preserve"
        style="font-size:12px;font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;text-align:center;line-height:125%;writing-mode:lr-tb;text-anchor:middle;fill:#000000;fill-opacity:1;stroke:none;font-family:Bitstream Vera Sans;-inkscape-font-specification:Bitstream Vera Sans"
@@ -189,7 +189,7 @@
          sodipodi:role="line"
          id="tspan3622"
          x="594"
-         y="879.36218">watermellon</tspan></text>
+         y="879.36218">watermelon</tspan></text>
     <path
        style="fill:none;stroke:#000000;stroke-width:1.06015837;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:3.18047497, 3.18047497;stroke-dashoffset:0"
        d="m 751.94681,553.27668 0,298.9417"
@@ -233,7 +233,7 @@
          sodipodi:role="line"
          x="932.3952"
          y="707.82489"
-         id="tspan4116">Constrained region</tspan></text>
+         id="tspan4116">Infeasible region</tspan></text>
     <rect
        style="fill:none;stroke:#000000;stroke-width:1.78061152;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0"
        id="rect4160"
@@ -264,7 +264,7 @@
          y="848.77081"
          x="-379.061"
          id="tspan4182"
-         sodipodi:role="line">Watermellon</tspan></text>
+         sodipodi:role="line">Watermelon</tspan></text>
     <text
        sodipodi:linespacing="125%"
        id="text4184"
@@ -332,7 +332,7 @@
          sodipodi:role="line"
          x="751.99957"
          y="883.66431"
-         id="tspan2881">50% watermellon</tspan><tspan
+         id="tspan2881">50% watermelon</tspan><tspan
          sodipodi:role="line"
          x="751.99957"
          y="895.66431"
@@ -369,7 +369,7 @@
          y="750.39758"
          x="475.27811"
          id="tspan2903"
-         sodipodi:role="line">0% watermellon</tspan></text>
+         sodipodi:role="line">0% watermelon</tspan></text>
     <path
        sodipodi:nodetypes="csssscccc"
        id="path2911"
