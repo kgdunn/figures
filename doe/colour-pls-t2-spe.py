@@ -22,7 +22,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 
 from colour_case_study import (
-    CONT, COMPOUND_LEVELS, build_design, goal_projection, interaction_matrix, simulate_curves,
+    CONT, COMPOUND_LEVELS, N_COMPONENTS, build_design, developed, goal_projection, interaction_matrix, simulate_curves,
 )
 from process_improve.multivariate.methods import PLS
 
@@ -30,10 +30,10 @@ design = build_design("i_optimal", budget=60)
 curves = simulate_curves(design)
 X_int, design_info = interaction_matrix(design)
 with contextlib.redirect_stderr(io.StringIO()):
-    pls = PLS(n_components=3, scale=True).fit(X_int, curves)
+    pls = PLS(n_components=N_COMPONENTS, scale=True).fit(X_int, developed(curves))
 
-t2 = pls.hotellings_t2_.iloc[:, -1].to_numpy()      # per-run T2 at 3 components (correct)
-spe = pls.spe_.iloc[:, -1].to_numpy()               # per-run SPE at 3 components (correct)
+t2 = pls.hotellings_t2_.iloc[:, -1].to_numpy()      # per-run T2, all components
+spe = pls.spe_.iloc[:, -1].to_numpy()               # per-run SPE, all components
 t2_lim = float(pls.hotellings_t2_limit(0.95, judged_rows="fitted"))  # the runs the model was fitted to
 spe_lim = float(pls.spe_limit(0.95))
 goal = goal_projection(pls, design_info)
@@ -64,16 +64,18 @@ for c, colour in zip(COMPOUND_LEVELS, palette):
 # 95% limits: vertical for T2, horizontal for SPE.
 ax.axvline(t2_lim, color="0.4", ls="--", lw=1.1)
 ax.axhline(spe_lim, color="0.4", ls="--", lw=1.1)
-ax.text(t2_lim, ax.get_ylim()[1], f" T2 95% = {t2_lim:.1f}", color="0.35", fontsize=8,
-        va="top", ha="left")
-ax.text(ax.get_xlim()[1], spe_lim, f"SPE 95% = {spe_lim:.1f} ", color="0.35", fontsize=8,
-        va="bottom", ha="right")
+ax.text(t2_lim, ax.get_ylim()[0] + 0.1, f" T2 95% = {t2_lim:.1f}", color="0.35", fontsize=8,
+        va="bottom", ha="left")
+ax.text(ax.get_xlim()[0], spe_lim, f" SPE 95% = {spe_lim:.1f}", color="0.35", fontsize=8,
+        va="bottom", ha="left")
+
+ax.set_ylim(top=ax.get_ylim()[1] + 1.1)                     # room for the legend above the SPE limit
 
 # Reference goal: chromogen A at the centre point, projected onto the model.
 ax.scatter([goal["t2"]], [goal["spe"]], s=190, color="k", marker="*", zorder=5)
 
-ax.set_xlabel("Hotelling's $T^2$ (3 components)", fontsize=12, fontweight="bold")
-ax.set_ylabel("SPE (3 components)", fontsize=12, fontweight="bold")
+ax.set_xlabel(f"Hotelling's $T^2$ ({N_COMPONENTS} components)", fontsize=12, fontweight="bold")
+ax.set_ylabel(f"SPE ({N_COMPONENTS} components)", fontsize=12, fontweight="bold")
 ax.set_title("Model diagnostics: $T^2$ vs SPE, with 95% limits", fontsize=12, fontweight="bold", loc="left")
 
 colour_handles = [Line2D([], [], marker="o", ls="", color=colour, markeredgecolor="w",

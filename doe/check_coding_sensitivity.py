@@ -4,6 +4,9 @@ Run from ``figures/doe``. Prints: R2Y(3) per coding; per-run SPE/T2 diagnostics 
 compound per coding (including sum with A dropped); score-matching inversion reachability under sum
 vs cell-means; and the coding-invariant curve-match inversion. Also the minimal OLS-vs-truncated-PLS
 demonstration.
+
+Checks the inversion that the book used until January 2027. To run it, use ``colour_case_study.py``
+as of commit c75d686, which still has the functions imported here.
 """
 
 import contextlib

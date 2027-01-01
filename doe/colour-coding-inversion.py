@@ -12,6 +12,10 @@ extrapolation a designed experiment supports), each cell states the factors whos
 outside the studied range, with the required value in real units and the bound it crosses in
 brackets, so the reader sees how many factors leave the window and by how much.
 Regenerates ``colour-coding-inversion.png``.
+
+Not used in the book since January 2027, which now inverts along the one direction that the data
+determine (``colour-inversion-stability.py``). The figure is kept; to draw it again, use
+``colour_case_study.py`` as of commit c75d686, which still has the functions imported here.
 """
 
 import contextlib

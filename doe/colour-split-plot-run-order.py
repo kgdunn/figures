@@ -32,6 +32,8 @@ for ax, group, title in [(axes[0], hard, "Hard-to-change factors: held over whol
         v = run[name].to_numpy(float)
         ax.step(x, v, where="post", color=palette[name], lw=1.6,
                 label=f"{name} ({n_changes(v)} changes)")
+    for first_run in np.flatnonzero(np.diff(run["WholePlot"].to_numpy())) + 1:  # each whole plot starts here
+        ax.axvline(first_run, color="0.82", lw=0.7, zorder=0)
     ax.set_ylabel("coded level")
     # A little headroom above the +1 line so the legend clears the step traces.
     ax.set_ylim(-1.25, 1.9)

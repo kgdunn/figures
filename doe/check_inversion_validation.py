@@ -5,6 +5,9 @@ outside the coded [-1, 1] box, since a designed experiment establishes the facto
 extrapolation is a testable next-run hypothesis), unscale to real units, push those settings back
 through the ground-truth simulator, and measure how close the resulting curve is to the reference.
 Compare against each compound's shape floor (the best any amplitude can do). Run from figures/doe.
+
+Checks the inversion that the book used until January 2027. To run it, use ``colour_case_study.py``
+as of commit c75d686, which still has the functions imported here.
 """
 
 import contextlib

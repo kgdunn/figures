@@ -15,8 +15,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
 from colour_case_study import (
-    CONT, GROUND_TRUTH, REF_SHAPE, TAIL_BASIS, TIME_POINTS,
-    build_design, coded_to_real, curve_match_inversion, ground_truth_curve, shape_floor, simulate_curves,
+    GROUND_TRUTH, REF_SHAPE, TAIL_BASIS, TIME_POINTS,
+    build_design, curve_model, ground_truth_curve, invert_curve, shape_floor, simulate_curves,
 )
 
 NOISE = 0.03
@@ -26,7 +26,7 @@ goal = ground_truth_curve("A", [0, 0, 0, 0])          # reference: A at centre, 
 
 order = ["B", "F", "C", "D", "E"]                       # by |drift|, closest first
 palette = {"A": "#111111", "B": "#c0392b", "C": "#2e8b57", "D": "#8e44ad", "E": "#d68910", "F": "#17a2b8"}
-cm = curve_match_inversion(design, curves, "treatment")
+row, beta = curve_model(design, curves)
 
 fig, (axL, axR) = plt.subplots(1, 2, figsize=(11.0, 4.7), gridspec_kw={"width_ratios": [1.35, 1]})
 
@@ -48,12 +48,11 @@ y = {c: len(order) - 1 - i for i, c in enumerate(order)}
 axR.axvspan(0, NOISE, color="#e3efe7", zorder=0)
 axR.axvline(NOISE, color="#2e8b57", lw=1.0, ls="--", zorder=1)
 axR.axvline(2 * NOISE, color="0.6", lw=1.0, ls=":", zorder=1)
-axR.text(NOISE, len(order) - 0.45, " 1x noise", color="#2e8b57", fontsize=8, va="top", ha="left")
-axR.text(2 * NOISE, len(order) - 0.45, " 2x noise", color="0.5", fontsize=8, va="top", ha="left")
+axR.text(NOISE, len(order) - 0.55, " 1x noise", color="#2e8b57", fontsize=8, va="top", ha="left")
+axR.text(2 * NOISE, len(order) - 0.55, " 2x noise", color="0.5", fontsize=8, va="top", ha="left")
 for c in order:
     floor_rmse, _ = shape_floor(c)                     # developed curve (t1 onward) by default
-    cd = [float(cm.loc[c, f"{n}_coded"]) for n in CONT]
-    got = float(np.sqrt(np.mean((ground_truth_curve(c, cd)[1:] - goal[1:]) ** 2)))   # t1 onward
+    got = float(np.sqrt(np.mean((ground_truth_curve(c, invert_curve(row, beta, c))[1:] - goal[1:]) ** 2)))   # t1 onward
     axR.plot([floor_rmse], [y[c]], marker="o", ms=9, mfc="w", mec=palette[c], mew=1.6, zorder=4)
     axR.plot([got], [y[c]], marker="o", ms=8, color=palette[c], zorder=4)
     axR.plot([floor_rmse, got], [y[c], y[c]], color=palette[c], lw=1.0, alpha=0.5, zorder=3)
@@ -65,11 +64,11 @@ axR.set_xlabel("RMSE of emulated curve vs the reference")
 axR.set_title("Emulation error against the noise scale", fontsize=10, loc="left")
 axR.grid(axis="x", alpha=0.2)
 legend = [Line2D([], [], marker="o", ls="", mfc="w", mec="0.35", mew=1.6, label="best attainable match (any amplitude)"),
-          Line2D([], [], marker="o", ls="", color="0.35", label="curve-match inversion (validated)")]
+          Line2D([], [], marker="o", ls="", color="0.35", label="inverted settings, in the true model")]
 # Between the F and C rows, right of every marker in them, clear of the noise labels.
 axR.legend(handles=legend, frameon=False, fontsize=7.5, loc="upper right", bbox_to_anchor=(1.0, 0.78))
 
-fig.suptitle("F is not unique: B best, then F, then C; ordered by fixed curve shape, not by amplitude",
+fig.suptitle("B comes closest, then F and C: the order follows the shape of the curve, not its height",
              fontsize=11, x=0.01, ha="left")
 fig.tight_layout(rect=(0, 0, 1, 0.96))
 fig.savefig("colour-inversion-validation.png", dpi=300, facecolor="w", edgecolor="w", transparent=True)
