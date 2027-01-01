@@ -5,8 +5,7 @@ compound per coding (including sum with A dropped); score-matching inversion rea
 vs cell-means; and the coding-invariant curve-match inversion. Also the minimal OLS-vs-truncated-PLS
 demonstration.
 
-Checks the inversion that the book used until January 2027. To run it, use ``colour_case_study.py``
-as of commit c75d686, which still has the functions imported here.
+Checks numbers that the book used until January 2027, with the model of that time.
 """
 
 import contextlib
@@ -16,7 +15,7 @@ import numpy as np
 import pandas as pd
 from patsy import dmatrix
 
-from colour_case_study import (
+from colour_case_study_2026 import (
     COMPOUND_LEVELS,
     build_design,
     coded_matrix,

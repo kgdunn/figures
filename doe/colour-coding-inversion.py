@@ -13,9 +13,7 @@ outside the studied range, with the required value in real units and the bound i
 brackets, so the reader sees how many factors leave the window and by how much.
 Regenerates ``colour-coding-inversion.png``.
 
-Not used in the book since January 2027, which now inverts along the one direction that the data
-determine (``colour-inversion-stability.py``). The figure is kept; to draw it again, use
-``colour_case_study.py`` as of commit c75d686, which still has the functions imported here.
+Draws a figure that the book used until January 2027, with the model of that time.
 """
 
 import contextlib
@@ -23,7 +21,7 @@ import io
 
 import matplotlib.pyplot as plt
 
-from colour_case_study import (
+from colour_case_study_2026 import (
     build_design,
     curve_match_inversion,
     fit_coding,
