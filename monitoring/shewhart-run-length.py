@@ -65,7 +65,7 @@ def main(outdir: pathlib.Path) -> None:
     left.plot(x, means, color=BLUE, linewidth=1.5)
     left.plot(x[:-1], means[:-1], "o", color=BLUE, markersize=9)
     left.plot(x[-1], means[-1], "o", color=VERMILLION, markersize=13)
-    left.annotate(f"signal after {len(means) - START} subgroups", (x[-1], means[-1]), xytext=(-14, 2), textcoords="offset points", ha="right", color=VERMILLION)
+    left.annotate(f"signal detected\nafter {len(means) - START} subgroups", (x[-1], means[-1]), xytext=(-14, 6), textcoords="offset points", ha="right", va="center", color=VERMILLION)
     left.set(xlim=(0.2, len(means) + 1.2), ylim=(-2.3, 3.1), xticks=range(2, len(means) + 1, 2), xlabel="Subgroup", ylabel="Subgroup mean, in units of σ from the target")
 
     y = np.linspace(-2.3, 3.1, 600)
