@@ -241,7 +241,7 @@ def cost_contours(outdir: pathlib.Path) -> None:
         ax.set_ylim(0, 1.95)
         ax.set_xlabel("Temperature [K]")
         ax.set_ylabel("Substrate concentration [g/L]")
-        ax.text(0.985, 0.02, "Theoretical yield profiles (unknown)", fontsize=13,
+        ax.text(0.985, 0.02, "Theoretical conversion profiles (unknown)", fontsize=13,
                 color=GREY, ha="right", transform=ax.transAxes)
 
         if with_markers:

@@ -129,7 +129,7 @@ def main(out_dir: pathlib.Path, data_url: str | None) -> None:
     trajectories = {batch_id: batch[sbr.trajectory_tags] for batch_id, batch in sbr.X.items()}
     quality = sbr.Y
 
-    fig = overlay_panels(trajectories, sbr.trajectory_tags, HIGHLIGHT, ncols=3)
+    fig = overlay_panels(trajectories, sbr.trajectory_tags, HIGHLIGHT, ncols=3, first_sample=1)
     save(fig, out_dir, "batch-case-sbr-raw-trajectories")
 
     model = BatchPLS(n_components=2).fit(trajectories, quality)
@@ -205,8 +205,8 @@ def main(out_dir: pathlib.Path, data_url: str | None) -> None:
         for j, tag in enumerate(sbr.trajectory_tags):
             ax = axes[row, j]
             ax.axhspan(-2, 2, color=BAND, zorder=0, lw=0)
-            ax.plot(z[:, j], lw=1.0, ls="--", color=HIGHLIGHT[batch_id], alpha=0.8, zorder=2, label="mean and sd")
-            ax.plot(z_robust[:, j], lw=1.4, color=HIGHLIGHT[batch_id], zorder=3, label="robust, smoothed")
+            ax.plot(range(1, len(z) + 1), z[:, j], lw=1.0, ls="--", color=HIGHLIGHT[batch_id], alpha=0.8, zorder=2, label="mean and sd")
+            ax.plot(range(1, len(z) + 1), z_robust[:, j], lw=1.4, color=HIGHLIGHT[batch_id], zorder=3, label="robust, smoothed")
             ax.axhline(0, color=GREY, lw=0.8)
             for level in (-2, 2):
                 ax.axhline(level, color="0.55", lw=0.8, ls=":")
