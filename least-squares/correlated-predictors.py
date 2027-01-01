@@ -5,8 +5,8 @@ and four more that follow the same pattern. In the left column the correlation b
 variables is that of the data, -0.97. In the right column only that correlation is changed, to zero: the
 spread of each variable, the slopes with all ten points and the errors are the same.
 
-- Top: the settings on the floor, and ten planes, each fitted without one of the points. The one
-  without point 9 is orange.
+- Top: the ten points, each with a thin line down to its settings of x1 and x2 on the floor, and ten
+  planes, each fitted without one of the points. Point 9 and the plane without it are orange.
 - Bottom: the two slopes of each refit, and those with all ten points (black).
 
 The interactive version is in the book (``_static/js/interactive/plane.js``).
@@ -29,6 +29,7 @@ mpl.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import patheffects
 from PIL import Image
 
 BLUE = "#0072B2"
@@ -99,8 +100,8 @@ def refits(x: np.ndarray, y: np.ndarray) -> np.ndarray:
     return np.array([np.linalg.lstsq(np.delete(design, i, 0), np.delete(y, i), rcond=None)[0] for i in range(len(y))])
 
 
-def space(ax, x: np.ndarray, fits: np.ndarray) -> None:
-    """Draw the settings on the floor, and the plane of each refit."""
+def space(ax, x: np.ndarray, y: np.ndarray, fits: np.ndarray) -> None:
+    """Draw the points, their settings on the floor, and the plane of each refit."""
     floor = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)]) * FLOOR
     ax.fill(*project(floor[:, 0], -TALL, floor[:, 1]), color="#EEEEEE")
     (a, b) = FLOOR
@@ -114,12 +115,15 @@ def space(ax, x: np.ndarray, fits: np.ndarray) -> None:
         color = VERMILLION if i == MARKED else BLUE
         ax.fill(*sheet, facecolor=color, alpha=0.1)
         ax.fill(*sheet, fill=False, edgecolor=color, linewidth=1.8)
-    for i, place in enumerate(x):
-        at = project(place[0], -TALL, place[1])
+    for i, ((x1, x2), height) in enumerate(zip(x, y, strict=True)):
         color = VERMILLION if i == MARKED else "black"
-        ax.plot(*at, "o", color=color, markersize=8)
+        on_floor, at = project(x1, -TALL, x2), project(x1, height, x2)
+        ax.plot(*np.column_stack([on_floor, at]), color=GREY, linewidth=1, linestyle=(0, (2, 2)), zorder=3)
+        ax.plot(*on_floor, "o", color="#999999", markersize=6, zorder=3)
+        ax.plot(*at, "o", color=color, markersize=9, markeredgecolor="white", markeredgewidth=1, zorder=4)
         if i == MARKED:
-            ax.annotate(str(i + 1), at, xytext=(8, 2), textcoords="offset points", color=color, fontsize=14)
+            ax.annotate(str(i + 1), at, xytext=(9, 3), textcoords="offset points", color=color, fontsize=15, zorder=4,
+                        path_effects=[patheffects.withStroke(linewidth=3.5, foreground="white")])
     for name, place in (("$x_1$", (0, -TALL, b * 1.18)), ("$x_2$", (a * 1.25, -TALL, 0))):
         ax.annotate(name, project(*place), ha="center", va="center", fontsize=16)
     ax.set(xlim=(-1.35, 1.35), ylim=(-1.45, 1.42))
@@ -153,7 +157,7 @@ def main(outdir: pathlib.Path) -> None:
         actual = np.corrcoef(x.T)[0, 1]
         print(f"correlation {actual:.2f}: " + ", ".join(f"without {i + 1} ({b1:.2f}, {b2:.2f})" for i, (_, b1, b2) in enumerate(fits)))
         top = fig.add_subplot(2, 2, 1 + column)
-        space(top, x, fits)
+        space(top, x, x @ best + errors, fits)
         name = "0" if abs(actual) < 0.005 else f"{actual:.2f}"
         top.set_title(f"Correlation between $x_1$ and $x_2$: {name}", fontsize=17)
         slopes_plot(fig.add_subplot(2, 2, 3 + column), fits, best)
