@@ -6,9 +6,14 @@ scripts (``correlation-calculation.R``, ``show-residual-patterns.R``,
 ``non-normal-errors.R``, ``non-normal-errors-transformation-required.R``,
 ``logistic-regression-function.R``, and the residual histogram):
 
+- ``covariance-rectangles.png``: the gas cylinder data, temperature
+  against pressure and against humidity, with the signed rectangle that
+  each point makes with the mean point.
 - ``correlation-calculation.png``: four scatter panels (strong negative,
   none, moderate positive, and a quadratic relationship with no linear
-  correlation), each labelled with its computed r(x, y).
+  correlation), each with the same rectangles and its computed r(x, y).
+  The interactive versions of both are in the book
+  (``_static/js/interactive/covariance.js`` and ``correlation.js``).
 - ``residual-plots.png``: a typical histogram of residuals, centred at
   zero and roughly normally distributed.
 - ``residual-pattern-non-contant-error.png``: data with error variance
@@ -133,7 +138,41 @@ def _qq_axes(ax, values, title, dist=stats.norm):
     ax.set_xlabel("Theoretical quantile")
 
 
-def correlation_calculation(outdir: pathlib.Path) -> None:
+# The gas cylinder of the covariance section.
+CYLINDER_T = np.array([273, 285, 297, 309, 321, 333, 345, 357, 369, 381], dtype=float)
+CYLINDER_P = np.array([1600, 1670, 1730, 1830, 1880, 1920, 2000, 2100, 2170, 2200], dtype=float)
+CYLINDER_HUMIDITY = np.array([42, 48, 45, 49, 41, 46, 48, 48, 45, 49], dtype=float)
+
+
+def signed_rectangles(ax, x, y, alpha: float) -> None:
+    """Draw each point's rectangle with the mean point: blue if it adds to the covariance, else orange."""
+    mx, my = x.mean(), y.mean()
+    for xi, yi in zip(x, y):
+        color = BLUE if (xi - mx) * (yi - my) > 0 else VERMILLION
+        ax.fill([mx, xi, xi, mx], [my, my, yi, yi], color=color, alpha=alpha, linewidth=0)
+        ax.plot([mx, xi, xi, mx, mx], [my, my, yi, yi, my], color=color, alpha=0.3, linewidth=0.8)
+    for line in (ax.axvline(mx), ax.axhline(my)):
+        line.set(color="black", linewidth=1.2, linestyle=(0, (5, 4)))
+    ax.plot(x, y, "o", color="black", markersize=7)
+
+
+def covariance_rectangles(outdir: pathlib.Path) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6.2))
+    for ax, y, name, unit in (
+        (axes[0], CYLINDER_P, "Pressure [kPa]", "K.kPa"),
+        (axes[1], CYLINDER_HUMIDITY, "Humidity [%]", "K.%"),
+    ):
+        signed_rectangles(ax, CYLINDER_T, y, alpha=0.16)
+        covariance = np.cov(CYLINDER_T, y)[0, 1]
+        r = np.corrcoef(CYLINDER_T, y)[0, 1]
+        ax.set_title(f"Covariance = {covariance:.1f} {unit},  r = {r:.3f}")
+        ax.set_xlabel("Temperature [K]")
+        ax.set_ylabel(name)
+        print(f"{name}: covariance {covariance:.2f}, r {r:.4f}")
+    save(fig, outdir, "covariance-rectangles.png")
+
+
+def correlation_panels() -> list[tuple[np.ndarray, np.ndarray, str]]:
     # Seed chosen so the four r values land where the captions need
     # them: strongly negative, near zero, moderate, and near zero for
     # the quadratic relationship.
@@ -147,29 +186,24 @@ def correlation_calculation(outdir: pathlib.Path) -> None:
     y3 = 0.28 * x3 + rng.normal(50, 4, N)
     x4 = rng.normal(0, 9, N)
     y4 = x4 ** 2 + rng.normal(50, 20, N)
-    panels = [
+    return [
         (x1, y1, "A strong negative correlation"),
         (x2, y2, "Essentially no correlation"),
         (x3, y3, "A moderate, positive correlation"),
         (x4, y4, "A relationship, but no correlation"),
     ]
 
-    # Text positions chosen per panel so the annotation sits in the
-    # empty region of that panel's point cloud.
-    positions = [(0.72, 0.90), (0.50, 0.03), (0.26, 0.90), (0.50, 0.88)]
+
+def correlation_calculation(outdir: pathlib.Path) -> None:
+    # r(x, y) stands in the title, where it covers no point.
     fig, axes = plt.subplots(2, 2, figsize=(14, 14))
-    for ax, (x, y, title), pos in zip(axes.flat, panels, positions):
+    for ax, (x, y, title) in zip(axes.flat, correlation_panels()):
         r = np.corrcoef(x, y)[0, 1]
-        ax.grid(color=GRID, linewidth=0.8)
-        ax.plot(x, y, "o", color=BLUE, markersize=8, alpha=0.8)
-        ax.set_title(title)
+        signed_rectangles(ax, x, y, alpha=0.07)
+        ax.set_title(f"{title}\nr(x, y) = {r:.3f}", fontsize=19)
         ax.set_xlabel("x")
         ax.set_ylabel("y")
-        ax.text(
-            *pos, f"r(x, y) = {r:.3f}",
-            transform=ax.transAxes, ha="center", fontsize=22,
-            bbox=dict(facecolor="white", edgecolor="none", alpha=0.85, pad=2),
-        )
+        print(f"{title}: r {r:.3f}")
     save(fig, outdir, "correlation-calculation.png")
 
 
@@ -475,6 +509,7 @@ def logistic_function(outdir: pathlib.Path) -> None:
 
 if __name__ == "__main__":
     outdir = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).parent
+    covariance_rectangles(outdir)
     correlation_calculation(outdir)
     residual_histogram(outdir)
     non_constant_error(outdir)
