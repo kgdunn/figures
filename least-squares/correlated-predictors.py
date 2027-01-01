@@ -1,13 +1,13 @@
 """Leave out one point at a time, with correlated and with uncorrelated x variables.
 
-For the multiple linear regression section of the PID book, and drawn from its worked example of
-six observations. In the left column the data are those of the text, where the correlation between
-the two x variables is -0.97. In the right column only that correlation is changed, to zero: the
-spread of each variable, the slopes with all six points and the errors are the same.
+For the multiple linear regression section of the PID book: the six observations of its worked example,
+and four more that follow the same pattern. In the left column the correlation between the two x
+variables is that of the data, -0.97. In the right column only that correlation is changed, to zero: the
+spread of each variable, the slopes with all ten points and the errors are the same.
 
-- Top: the settings on the floor, and six planes, each fitted without one of the points. The one
-  without point 2 is orange.
-- Bottom: the two slopes of each refit, and those with all six points (black).
+- Top: the settings on the floor, and ten planes, each fitted without one of the points. The one
+  without point 9 is orange.
+- Bottom: the two slopes of each refit, and those with all ten points (black).
 
 The interactive version is in the book (``_static/js/interactive/plane.js``).
 
@@ -35,9 +35,9 @@ BLUE = "#0072B2"
 VERMILLION = "#D55E00"
 GREY = "#666666"
 GRID = "#DDDDDD"
-MARKED = 1  # point 2, whose refit is orange
+MARKED = 8  # point 9, whose refit is orange
 SIDE, TALL = 6.0, 10.0  # the scale of the floor, and half the height of the box
-FLOOR = np.array([5.0, 6.8])  # half its width in x1 and in x2, which holds every setting
+FLOOR = np.array([5.0, 6.2])  # half its width in x1 and in x2, which holds every setting
 
 mpl.rcParams.update(
     {
@@ -51,9 +51,9 @@ mpl.rcParams.update(
 
 
 def book_data() -> tuple[np.ndarray, np.ndarray]:
-    """The six rows of the text, centered."""
-    x = np.array([[1, 3, 4, 7, 9, 9], [9, 9, 6, 3, 1, 2]], dtype=float).T
-    y = np.array([3, 5, 6, 8, 7, 10], dtype=float)
+    """The six rows of the text and the four that are added, centered."""
+    x = np.array([[1, 3, 4, 7, 9, 9, 1, 5, 8, 10], [9, 9, 6, 3, 1, 2, 10, 6, 4, 2]], dtype=float).T
+    y = np.array([3, 5, 6, 8, 7, 10, 5, 9, 7, 12], dtype=float)
     return x - x.mean(axis=0), y - y.mean()
 
 
@@ -118,7 +118,8 @@ def space(ax, x: np.ndarray, fits: np.ndarray) -> None:
         at = project(place[0], -TALL, place[1])
         color = VERMILLION if i == MARKED else "black"
         ax.plot(*at, "o", color=color, markersize=8)
-        ax.annotate(str(i + 1), at, xytext=(8, 2), textcoords="offset points", color=color, fontsize=14)
+        if i == MARKED:
+            ax.annotate(str(i + 1), at, xytext=(8, 2), textcoords="offset points", color=color, fontsize=14)
     for name, place in (("$x_1$", (0, -TALL, b * 1.18)), ("$x_2$", (a * 1.25, -TALL, 0))):
         ax.annotate(name, project(*place), ha="center", va="center", fontsize=16)
     ax.set(xlim=(-1.35, 1.35), ylim=(-1.45, 1.42))
@@ -126,19 +127,19 @@ def space(ax, x: np.ndarray, fits: np.ndarray) -> None:
     ax.axis("off")
 
 
-def slopes_plot(ax, fits: np.ndarray, best: np.ndarray, offsets: dict[int, tuple[int, int]]) -> None:
+def slopes_plot(ax, fits: np.ndarray, best: np.ndarray) -> None:
     """Draw the two slopes of every refit, and those with all the points."""
     ax.grid(color=GRID, linewidth=0.8)
     for i, (_, b1, b2) in enumerate(fits):
         color = VERMILLION if i == MARKED else BLUE
         ax.plot([best[0], b1], [best[1], b2], color=color, linewidth=1.5, alpha=0.6)
         ax.plot(b1, b2, "o", color=color, markersize=9)
-        ax.annotate(f"without {i + 1}" if i == MARKED else str(i + 1), (b1, b2), xytext=offsets.get(i, (0, 10)),
-                    textcoords="offset points", ha="center", va="center", color=color, fontsize=14)
+        if i == MARKED:
+            ax.annotate(f"without {i + 1}", (b1, b2), xytext=(0, 12), textcoords="offset points", ha="center", color=color, fontsize=14)
     ax.plot(*best, "o", color="black", markersize=9)
     low, high = fits[:, 1].min(), fits[:, 1].max()
     ax.annotate(f"$b_1$ from {low:.2f} to {high:.2f}", (0.03, 0.93), xycoords="axes fraction", fontsize=15)
-    ax.set(xlim=(-0.3, 3.1), ylim=(-0.7, 2.7), xticks=range(4), yticks=range(3), xlabel="slope $b_1$", ylabel="slope $b_2$")
+    ax.set(xlim=(0.3, 2.1), ylim=(-0.5, 1.3), xticks=(0.5, 1, 1.5, 2), yticks=(0, 0.5, 1), xlabel="slope $b_1$", ylabel="slope $b_2$")
 
 
 def main(outdir: pathlib.Path) -> None:
@@ -146,9 +147,6 @@ def main(outdir: pathlib.Path) -> None:
     x, y = book_data()
     best = np.linalg.solve(x.T @ x, x.T @ y)
     errors = y - x @ best
-    # Where each number stands beside its point, in the left and the right column.
-    offsets = ({0: (-14, 6), 1: (-46, 0), 2: (15, 2), 3: (-8, 14), 4: (6, -15), 5: (-14, 0)},
-               {0: (-15, 6), 1: (0, 16), 2: (16, 4), 3: (9, 18), 4: (15, 0), 5: (-14, -6)})
     for column, r in enumerate((None, 0.0)):
         x = with_correlation(r)
         fits = refits(x, x @ best + errors)
@@ -158,7 +156,7 @@ def main(outdir: pathlib.Path) -> None:
         space(top, x, fits)
         name = "0" if abs(actual) < 0.005 else f"{actual:.2f}"
         top.set_title(f"Correlation between $x_1$ and $x_2$: {name}", fontsize=17)
-        slopes_plot(fig.add_subplot(2, 2, 3 + column), fits, best, offsets[column])
+        slopes_plot(fig.add_subplot(2, 2, 3 + column), fits, best)
     fig.tight_layout()
     path = outdir / "correlated-predictors.png"
     fig.savefig(path, dpi=150)
