@@ -6,6 +6,11 @@ scripts (``correlation-calculation.R``, ``show-residual-patterns.R``,
 ``non-normal-errors.R``, ``non-normal-errors-transformation-required.R``,
 ``logistic-regression-function.R``, and the residual histogram):
 
+- ``covariance-rectangles.png``: the gas cylinder data, temperature
+  against pressure and against humidity, with the signed rectangle that
+  each point makes with the mean point. One rectangle of each color is
+  marked with its length and its height, the two deviations. The interactive
+  version is in the book (``_static/js/interactive/covariance.js``).
 - ``correlation-calculation.png``: four scatter panels (strong negative,
   none, moderate positive, and a quadratic relationship with no linear
   correlation), each labelled with its computed r(x, y).
@@ -131,6 +136,58 @@ def _qq_axes(ax, values, title, dist=stats.norm):
     ax.plot(theo, ordered, "o", color=BLUE, markersize=6, alpha=0.75)
     ax.set_title(title)
     ax.set_xlabel("Theoretical quantile")
+
+
+# The gas cylinder of the covariance section.
+CYLINDER_T = np.array([273, 285, 297, 309, 321, 333, 345, 357, 369, 381], dtype=float)
+CYLINDER_P = np.array([1600, 1670, 1730, 1830, 1880, 1920, 2000, 2100, 2170, 2200], dtype=float)
+CYLINDER_HUMIDITY = np.array([42, 48, 45, 49, 41, 46, 48, 48, 45, 49], dtype=float)
+
+
+def signed_rectangles(ax, x, y, alpha: float) -> None:
+    """Draw each point's rectangle with the mean point: blue if it adds to the covariance, else orange."""
+    mx, my = x.mean(), y.mean()
+    for xi, yi in zip(x, y):
+        color = BLUE if (xi - mx) * (yi - my) > 0 else VERMILLION
+        ax.fill([mx, xi, xi, mx], [my, my, yi, yi], color=color, alpha=alpha, linewidth=0)
+        ax.plot([mx, xi, xi, mx, mx], [my, my, yi, yi, my], color=color, alpha=0.3, linewidth=0.8)
+    for line in (ax.axvline(mx), ax.axhline(my)):
+        line.set(color="black", linewidth=1.2, linestyle=(0, (5, 4)))
+    ax.plot(x, y, "o", color="black", markersize=7)
+
+
+def covariance_rectangles(outdir: pathlib.Path) -> None:
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6.6))
+    for ax, y, name, unit, marked, symbol, own, digits in (
+        (axes[0], CYLINDER_P, "Pressure [kPa]", "K.kPa", 0, "p", " kPa", 0),
+        (axes[1], CYLINDER_HUMIDITY, "Humidity [%]", "K.%", 1, "H", "%", 1),
+    ):
+        signed_rectangles(ax, CYLINDER_T, y, alpha=0.16)
+        # The length and the height of one rectangle, outside the other rectangles.
+        xi, yi, mx, my = CYLINDER_T[marked], y[marked], CYLINDER_T.mean(), y.mean()
+        color = BLUE if (xi - mx) * (yi - my) > 0 else VERMILLION
+        ax.plot([mx, xi, xi], [my, my, yi], color=color, linewidth=4, solid_joinstyle="miter")
+        length = f"length $T - \\overline{{T}}$ = {xi - mx:.0f} K"
+        height = f"height ${symbol} - \\overline{{{symbol}}}$ = {yi - my:+.{digits}f}{own}"
+        white = dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.5)
+        below = yi < my  # the length is labelled on the side of the mean line away from the rectangle
+        ax.annotate(length, ((xi + mx) / 2, my), xytext=(0, 9 if below else -9), textcoords="offset points",
+                    ha="center", va="bottom" if below else "top", fontsize=14, color=color, bbox=white)
+        if below:
+            ax.annotate(height, (xi, (yi + my) / 2), xytext=(-9, 0), textcoords="offset points",
+                        ha="right", va="center", rotation=90, fontsize=14, color=color)
+        else:  # a low rectangle: the label lies above its corner
+            ax.annotate(height, (258, yi), xytext=(0, 10), textcoords="offset points", ha="left", va="bottom",
+                        fontsize=14, color=color)
+        ax.set_xlim(256, 390)
+        covariance = np.cov(CYLINDER_T, y)[0, 1]
+        products = (CYLINDER_T - CYLINDER_T.mean()) * (y - y.mean())
+        blue, orange = products[products > 0].sum(), abs(products[products < 0].sum())
+        ax.set_title(f"Covariance = ({blue:.0f} - {orange:.0f}) / {len(y) - 1} = {covariance:.1f} {unit}", fontsize=17)
+        ax.set_xlabel("Temperature [K]")
+        ax.set_ylabel(name)
+        print(f"{name}: blue {blue:.1f}, orange {orange:.1f}, covariance {covariance:.2f}")
+    save(fig, outdir, "covariance-rectangles.png")
 
 
 def correlation_calculation(outdir: pathlib.Path) -> None:
@@ -475,6 +532,7 @@ def logistic_function(outdir: pathlib.Path) -> None:
 
 if __name__ == "__main__":
     outdir = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).parent
+    covariance_rectangles(outdir)
     correlation_calculation(outdir)
     residual_histogram(outdir)
     non_constant_error(outdir)
