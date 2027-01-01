@@ -597,6 +597,7 @@ def contribution_triptych(
     vlines: tuple[float, ...] = (),
     vline_colour: str = ORANGE,
     phase_names: tuple[str, ...] = (),
+    xlabel: str = "Sample [aligned time]",
 ) -> Figure:
     """The full contribution vector, its sum per tag, and its sum per time sample, in three panels.
 
@@ -616,7 +617,7 @@ def contribution_triptych(
     axes[1].set_ylabel("Summed per tag")  # the quantity is named by the title and the top panel
     axes[2].bar(by_time.index.to_numpy(), by_time.to_numpy(), width=1.0, color=DARK_BLUE, lw=0, zorder=2)
     axes[2].axhline(0, color=GREY, lw=0.8)
-    axes[2].set_xlabel("Sample [aligned time]")
+    axes[2].set_xlabel(xlabel)
     axes[2].set_ylabel("Summed per sample")
     fig.tight_layout(h_pad=1.6)
     phase_lines(axes[2], vlines, colour=vline_colour, zorder=4, lw=1.2, ls="-")

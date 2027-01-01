@@ -31,6 +31,8 @@ from batch_case_common import AQUA, DARK_BLUE, GREY, MAGENTA, ORANGE, PALE_GREY,
 
 from process_improve.batch import BatchPCA, load_dupont
 
+# Nomikos and MacGregor (1995) did not align these batches: the process runs on a fixed schedule.
+SAMPLE = "Sample"
 SPE_OUTLIER = 49
 LAST_SIX = [50, 51, 52, 53, 54, 55]
 ABOVE_SPE_LIMIT = [49, 51]  # a residual the two components cannot describe
@@ -57,7 +59,7 @@ POOR_QUALITY_COLOUR, POOR_QUALITY_MARKER = MAGENTA, "D"
 def main(out_dir: pathlib.Path) -> None:
     batches = load_dupont()
 
-    fig = overlay_panels(batches, ["TempC-1", "Press-1", "Flow-1", "TempR-1"], {SPE_OUTLIER: ORANGE, 54: AQUA})
+    fig = overlay_panels(batches, ["TempC-1", "Press-1", "Flow-1", "TempR-1"], {SPE_OUTLIER: ORANGE, 54: AQUA}, xlabel=SAMPLE)
     save(fig, out_dir, "batch-case-dupont-raw-trajectories")
 
     model_a = BatchPCA(n_components=2).fit(batches)
@@ -71,13 +73,14 @@ def main(out_dir: pathlib.Path) -> None:
     scaled = model_a.unfold_and_scale(batches)
     squared = model_a.spe_contributions(scaled) ** 2
     spe_share = squared.div(squared.sum(axis=1), axis=0) * 100  # each cell's share of the batch's SPE, in percent
-    fig = contribution_triptych(spe_share.loc[SPE_OUTLIER], what="Share of SPE [%]", title="Batch 49: share of the SPE carried by each (tag, time) cell")
+    fig = contribution_triptych(spe_share.loc[SPE_OUTLIER], what="Share of SPE [%]", title="Batch 49: share of the SPE carried by each (tag, time) cell",
+                                xlabel=SAMPLE)
     save(fig, out_dir, "batch-case-dupont-batch-49-spe-contributions")
 
     # The same four tags in the raw record. Zoomed: the deviation is large between batches but small
     # against the full trajectory range, so at full scale it cannot be seen.
     fig = overlay_panels(batches, RAW_49_TAGS, {SPE_OUTLIER: ORANGE, 54: AQUA},
-                         vlines=RAW_49_EVENT, xlim=RAW_49_WINDOW)
+                         vlines=RAW_49_EVENT, xlim=RAW_49_WINDOW, xlabel=SAMPLE)
     save(fig, out_dir, "batch-case-dupont-batch-49-raw")
 
     p1 = model_a.loadings_.iloc[:, 0].unstack(level="sequence").reindex(index=model_a.tag_names_)
@@ -86,7 +89,8 @@ def main(out_dir: pathlib.Path) -> None:
     save(fig, out_dir, "batch-case-dupont-loadings-p1")
 
     t1 = model_a.score_contributions(scaled, component=1)
-    fig = contribution_triptych(t1.loc[54], what="Contribution to $t_1$", title="Batch 54: score contributions to $t_1$")
+    fig = contribution_triptych(t1.loc[54], what="Contribution to $t_1$", title="Batch 54: score contributions to $t_1$",
+                                xlabel=SAMPLE)
     save(fig, out_dir, "batch-case-dupont-batch-54-t1-contributions")
 
     kept_b = {b: batch for b, batch in batches.items() if b < SPE_OUTLIER}
@@ -150,7 +154,7 @@ def main(out_dir: pathlib.Path) -> None:
         ax.set_ylim(values.min() - pad, values.max() + pad)
         ax.set_title(f"{tag}, samples 0 to {RAW_WINDOW}")
     for ax in raw_axes[2:]:
-        ax.set_xlabel("Sample [aligned time]")
+        ax.set_xlabel(SAMPLE)
     raw_axes[0].legend(loc="best")
     save(fig, out_dir, "batch-case-dupont-group-contribution")
 
