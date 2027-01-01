@@ -27,7 +27,7 @@ import numpy as np
 from PIL import Image
 from scipy.stats import norm
 
-BLUE, VERMILLION, GREY = "#0072B2", "#D55E00", "#666666"
+BLUE, VERMILLION, PINK, GREY = "#0072B2", "#D55E00", "#C2188A", "#666666"
 N, SHIFT, START = 4, 1.0, 10
 SE = 1 / np.sqrt(N)  # of a subgroup mean, in units of sigma
 LIMIT = 3 * SE
@@ -59,8 +59,9 @@ def main(outdir: pathlib.Path) -> None:
             ax.axhline(limit, color="black", linewidth=1.5, linestyle=(0, (5, 3)))
         left.annotate(name, (0.4, limit), xytext=(0, 6 if limit > 0 else -18), textcoords="offset points")
     left.axhline(0, color=GREY, linewidth=1)
-    left.axvline(START + 0.5, color=GREY, linewidth=1.8, linestyle=":")
-    left.annotate(f"the mean shifts by {SHIFT:.0f}σ", (START + 0.5, -2.05), xytext=(7, 0), textcoords="offset points", color=GREY)
+    left.axvline(START + 0.5, color=PINK, linewidth=1.8, linestyle=":")
+    left.plot([0.2, START + 0.5, START + 0.5, len(means) + 1.2], [0, 0, SHIFT, SHIFT], color=PINK, linewidth=2.5)
+    left.annotate(f"the mean shifts by {SHIFT:.0f}σ", (START + 0.5, -2.05), xytext=(7, 0), textcoords="offset points", color=PINK)
     left.plot(x, means, color=BLUE, linewidth=1.5)
     left.plot(x[:-1], means[:-1], "o", color=BLUE, markersize=9)
     left.plot(x[-1], means[-1], "o", color=VERMILLION, markersize=13)
