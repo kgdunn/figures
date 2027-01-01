@@ -8,7 +8,8 @@ scripts (``correlation-calculation.R``, ``show-residual-patterns.R``,
 
 - ``covariance-rectangles.png``: the gas cylinder data, temperature
   against pressure and against humidity, with the signed rectangle that
-  each point makes with the mean point.
+  each point makes with the mean point. One rectangle of each color is
+  marked with its length and its height, the two deviations.
 - ``correlation-calculation.png``: four scatter panels (strong negative,
   none, moderate positive, and a quadratic relationship with no linear
   correlation), each with the same rectangles and its computed r(x, y).
@@ -157,18 +158,36 @@ def signed_rectangles(ax, x, y, alpha: float) -> None:
 
 
 def covariance_rectangles(outdir: pathlib.Path) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6.2))
-    for ax, y, name, unit in (
-        (axes[0], CYLINDER_P, "Pressure [kPa]", "K.kPa"),
-        (axes[1], CYLINDER_HUMIDITY, "Humidity [%]", "K.%"),
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6.6))
+    for ax, y, name, unit, marked, symbol, own, digits in (
+        (axes[0], CYLINDER_P, "Pressure [kPa]", "K.kPa", 0, "p", " kPa", 0),
+        (axes[1], CYLINDER_HUMIDITY, "Humidity [%]", "K.%", 1, "H", "%", 1),
     ):
         signed_rectangles(ax, CYLINDER_T, y, alpha=0.16)
+        # The length and the height of one rectangle, outside the other rectangles.
+        xi, yi, mx, my = CYLINDER_T[marked], y[marked], CYLINDER_T.mean(), y.mean()
+        color = BLUE if (xi - mx) * (yi - my) > 0 else VERMILLION
+        ax.plot([mx, xi, xi], [my, my, yi], color=color, linewidth=4, solid_joinstyle="miter")
+        length = f"length $T - \\overline{{T}}$ = {xi - mx:.0f} K"
+        height = f"height ${symbol} - \\overline{{{symbol}}}$ = {yi - my:+.{digits}f}{own}"
+        white = dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1.5)
+        below = yi < my  # the length is labelled on the side of the mean line away from the rectangle
+        ax.annotate(length, ((xi + mx) / 2, my), xytext=(0, 9 if below else -9), textcoords="offset points",
+                    ha="center", va="bottom" if below else "top", fontsize=14, color=color, bbox=white)
+        if below:
+            ax.annotate(height, (xi, (yi + my) / 2), xytext=(-9, 0), textcoords="offset points",
+                        ha="right", va="center", rotation=90, fontsize=14, color=color)
+        else:  # a low rectangle: the label lies above its corner
+            ax.annotate(height, (258, yi), xytext=(0, 10), textcoords="offset points", ha="left", va="bottom",
+                        fontsize=14, color=color)
+        ax.set_xlim(256, 390)
         covariance = np.cov(CYLINDER_T, y)[0, 1]
-        r = np.corrcoef(CYLINDER_T, y)[0, 1]
-        ax.set_title(f"Covariance = {covariance:.1f} {unit},  r = {r:.3f}")
+        products = (CYLINDER_T - CYLINDER_T.mean()) * (y - y.mean())
+        blue, orange = products[products > 0].sum(), abs(products[products < 0].sum())
+        ax.set_title(f"Covariance = ({blue:.0f} - {orange:.0f}) / {len(y) - 1} = {covariance:.1f} {unit}", fontsize=17)
         ax.set_xlabel("Temperature [K]")
         ax.set_ylabel(name)
-        print(f"{name}: covariance {covariance:.2f}, r {r:.4f}")
+        print(f"{name}: blue {blue:.1f}, orange {orange:.1f}, covariance {covariance:.2f}")
     save(fig, outdir, "covariance-rectangles.png")
 
 
