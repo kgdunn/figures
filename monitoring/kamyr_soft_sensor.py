@@ -5,12 +5,13 @@ Builds a PLS model that predicts Kappa number (lab) from real-time process
 tags on a Kamyr digester, using the full openmv.net Kamyr digester dataset
 (301 hourly samples, 22 process tags + Y-Kappa).
 
-Generates the five static PNG figures referenced by `soft-sensors.rst`,
-writing them next to this script in the figures repository.
+Generates five static PNG figures, writing them next to this script in the
+figures repository. `soft-sensors.rst` shows four of them; the fifth,
+`Kappa-soft-sensor-obs-pred-lagged.png`, is no longer in the book.
 
 Run:
 
-    python monitoring/kamyr_soft_sensor.py
+    python monitoring/kamyr_soft_sensor.py [output_dir]
 
 Requires:
     process_improve, matplotlib, numpy, pandas
@@ -20,6 +21,7 @@ Requires:
 from __future__ import annotations
 
 import pathlib
+import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -27,10 +29,11 @@ import pandas as pd
 
 from process_improve.multivariate import PLS, MCUVScaler
 
-FIGURES_DIR = pathlib.Path(__file__).resolve().parent
+FIGURES_DIR = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent
 DATA_URL = "https://openmv.net/file/kamyr-digester.csv"
 
 Y_COL = "Y-Kappa"
+N_TRAIN = 211  # the first 70% of the 301 rows
 
 
 def load_dataset() -> pd.DataFrame:
@@ -39,9 +42,9 @@ def load_dataset() -> pd.DataFrame:
     df = df.drop(columns=["Observation"])
     # Drop the two columns with ~47% missing values.
     df = df.drop(columns=["AAWhiteSt-4", "SulphidityL-4"])
-    # Replace remaining NaN with column median.
-    df = df.fillna(df.median(numeric_only=True))
-    return df
+    # Replace remaining NaN with the median of the training rows: a sensor in use
+    # does not know the median of the future.
+    return df.fillna(df.iloc[:N_TRAIN].median())
 
 
 def fit_pls(df: pd.DataFrame, n_components: int = 2) -> dict:
@@ -54,9 +57,8 @@ def fit_pls(df: pd.DataFrame, n_components: int = 2) -> dict:
     return {"model": model, "X": X, "y": y, "x_cols": x_cols}
 
 
-def evaluate_split(df: pd.DataFrame, x_cols: list[str], y_col: str, frac: float = 0.70) -> dict:
-    n_train = int(round(frac * len(df)))
-    train, test = df.iloc[:n_train].copy(), df.iloc[n_train:].copy()
+def evaluate_split(df: pd.DataFrame, x_cols: list[str], y_col: str) -> dict:
+    train, test = df.iloc[:N_TRAIN].dropna(), df.iloc[N_TRAIN:].copy()
     X_tr, y_tr = train[x_cols], train[[y_col]]
     X_te, y_te = test[x_cols], test[[y_col]]
     scaler_x = MCUVScaler().fit(X_tr)
@@ -157,7 +159,7 @@ def figure_time_series(
         linewidth=1.4,
         marker="s",
         markersize=4,
-        label="Soft sensor: process tags + Kappa lag",
+        label="Process tags + lab value of 1 hour ago",
     )
     ax.set_xlabel("Test sample index (1 hour spacing)")
     ax.set_ylabel("Kappa number")
@@ -186,7 +188,7 @@ def main() -> None:
     figure_coefficients(base["model"], base["x_cols"], FIGURES_DIR / "Kappa-soft-sensor-coefficients.png")
 
     # 70/30 train/test split for RMSEP ------------------------------------------
-    base_split = evaluate_split(df, base["x_cols"], Y_COL, frac=0.70)
+    base_split = evaluate_split(df, base["x_cols"], Y_COL)
     print(f"Train rows: {base_split['n_train']}, Test rows: {base_split['n_test']}")
     print(f"Baseline R2_Y(train): {base_split['r2_y_train']:.3f}, RMSEP(test): {base_split['rmsep']:.3f}")
     figure_obs_pred(
@@ -199,9 +201,8 @@ def main() -> None:
     # Lag-augmented model: previous Kappa as an extra X column ------------------
     df_lag = df.copy()
     df_lag["Kappa_lag1"] = df_lag[Y_COL].shift(1)
-    df_lag = df_lag.dropna(subset=["Kappa_lag1"]).reset_index(drop=True)
     x_cols_lag = base["x_cols"] + ["Kappa_lag1"]
-    lag_split = evaluate_split(df_lag, x_cols_lag, Y_COL, frac=0.70)
+    lag_split = evaluate_split(df_lag, x_cols_lag, Y_COL)
     print(f"Lag-augmented R2_Y(train): {lag_split['r2_y_train']:.3f}, RMSEP(test): {lag_split['rmsep']:.3f}")
     figure_obs_pred(
         lag_split["y_te"],
