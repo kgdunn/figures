@@ -12,6 +12,8 @@ extrapolation a designed experiment supports), each cell states the factors whos
 outside the studied range, with the required value in real units and the bound it crosses in
 brackets, so the reader sees how many factors leave the window and by how much.
 Regenerates ``colour-coding-inversion.png``.
+
+Draws a figure that the book used until January 2027, with the model of that time.
 """
 
 import contextlib
@@ -19,7 +21,7 @@ import io
 
 import matplotlib.pyplot as plt
 
-from colour_case_study import (
+from colour_case_study_2026 import (
     build_design,
     curve_match_inversion,
     fit_coding,

@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from patsy import dmatrix
 
-from colour_case_study import build_design, simulate_curves
+from colour_case_study import RHS, build_design, simulate_curves
 from process_improve.experiments import analyze_experiment
 from process_improve.multivariate.methods import PLS
 
@@ -23,15 +23,14 @@ adf = design.design[["compound"] + cont].copy()
 adf["compound"] = adf["compound"].astype(str)
 adf["peak"] = curves.max(axis=1).to_numpy()
 
-rhs = ("C(compound, Sum)*co_solvent + C(compound, Sum)*pH "
-       "+ C(compound, Sum)*temperature + concentration")
+rhs = RHS
 ols_coef = analyze_experiment(adf, response_column="peak", model="peak ~ " + rhs,
                               analysis_type=["coefficients"])["coefficients"]
 ols = {c["term"]: c["coefficient"] for c in ols_coef}
 se = {c["term"]: c["std_error"] for c in ols_coef}
 
 X_int = dmatrix(rhs, adf, return_type="dataframe").drop(columns=["Intercept"])
-pls = PLS(n_components=3, scale=True).fit(X_int, adf[["peak"]])
+pls = PLS(n_components=5, scale=True).fit(X_int, adf[["peak"]])
 beta = np.asarray(pls.beta_coefficients_).ravel()
 
 
@@ -51,7 +50,7 @@ ax.errorbar(coef["OLS"], y, xerr=coef["SE"], fmt="none", ecolor="#9dbbe0", eline
             capsize=0, zorder=1, alpha=0.9)
 ax.scatter(coef["OLS"], y, s=46, color="#1f5fa8", marker="o", label="least squares (+/- 1 s.e.)",
            zorder=3)
-ax.scatter(coef["PLS"], y, s=40, color="#c0392b", marker="X", label="PLS (3 components)", zorder=3)
+ax.scatter(coef["PLS"], y, s=40, color="#c0392b", marker="X", label="PLS (5 components)", zorder=3)
 ax.axvline(0, color="0.5", lw=0.8)
 ax.set_yticks(y)
 ax.set_yticklabels(coef["term"], fontsize=8)

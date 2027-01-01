@@ -8,6 +8,8 @@ explored. Only B can be compensated within the ranges; C needs a pH just above t
 D a higher concentration and co-solvent, E a pH far above the window, and F a lower co-solvent and
 a higher pH, so they cannot be made to match the reference there.
 Regenerates ``colour-pls-inversion.png``.
+
+Draws a figure that the book used until January 2027, with the model of that time.
 """
 
 import contextlib
@@ -18,7 +20,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
-from colour_case_study import CONT, build_design, goal_projection, interaction_matrix, invert_to_factors, simulate_curves
+from colour_case_study_2026 import CONT, build_design, goal_projection, interaction_matrix, invert_to_factors, simulate_curves
 from process_improve.multivariate.methods import PLS
 
 design = build_design("i_optimal", budget=60)

@@ -5,6 +5,8 @@ outside the coded [-1, 1] box, since a designed experiment establishes the facto
 extrapolation is a testable next-run hypothesis), unscale to real units, push those settings back
 through the ground-truth simulator, and measure how close the resulting curve is to the reference.
 Compare against each compound's shape floor (the best any amplitude can do). Run from figures/doe.
+
+Checks numbers that the book used until January 2027, with the model of that time.
 """
 
 import contextlib
@@ -12,7 +14,7 @@ import io
 
 import numpy as np
 
-from colour_case_study import (
+from colour_case_study_2026 import (
     CONT,
     build_design,
     coded_to_real,

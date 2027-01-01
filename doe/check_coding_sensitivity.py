@@ -4,6 +4,8 @@ Run from ``figures/doe``. Prints: R2Y(3) per coding; per-run SPE/T2 diagnostics 
 compound per coding (including sum with A dropped); score-matching inversion reachability under sum
 vs cell-means; and the coding-invariant curve-match inversion. Also the minimal OLS-vs-truncated-PLS
 demonstration.
+
+Checks numbers that the book used until January 2027, with the model of that time.
 """
 
 import contextlib
@@ -13,7 +15,7 @@ import numpy as np
 import pandas as pd
 from patsy import dmatrix
 
-from colour_case_study import (
+from colour_case_study_2026 import (
     COMPOUND_LEVELS,
     build_design,
     coded_matrix,
