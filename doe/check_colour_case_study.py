@@ -184,8 +184,9 @@ def t2spe(cmp_, cd):
 
 
 y_goal = curve_of("A", [0, 0, 0, 0])
-# an inverted point is a new row, so it is held below the T2 limit for new rows
-t2_lim, spe_lim = float(pls_full.hotellings_t2_limit(judged_rows="new")), float(pls_full.spe_limit())
+# an inverted point is a new row, so it is held below the limits for new rows
+t2_lim = float(pls_full.hotellings_t2_limit(judged_rows="new"))
+spe_lim = float(pls_full.spe_limit(judged_rows="new"))
 for cmp_ in ["B", "C", "D", "E", "F"]:
     obj = lambda cd, _c=cmp_: float(np.sum((y_goal - curve_of(_c, cd)) ** 2))  # noqa: E731
     cons = [{"type": "ineq", "fun": lambda cd, _c=cmp_: t2_lim - t2spe(_c, cd)[0]},
