@@ -465,7 +465,7 @@ def influence_plot(
     groups: pd.Series | None = None,
     group_styles: dict[str, tuple[str, str]] | None = None,
     legend_loc: str = "upper left",
-    label_t2_limit: bool = True,
+    label_limits: bool = True,
     ax=None,
 ) -> Figure:
     """Hotelling's T2 against SPE for every batch, with both limits drawn.
@@ -484,9 +484,9 @@ def influence_plot(
         fig = ax.figure
     t2 = model.hotellings_t2_.iloc[:, -1]
     spe = model.spe_.iloc[:, -1]
-    # Every dot is a batch the model was fitted to, so the T2 limit is the one for fitted rows.
+    # Every dot is a batch the model was fitted to, so both limits are the ones for fitted rows.
     t2_limit = float(model.hotellings_t2_limit(conf_level=conf_level, judged_rows="fitted"))
-    spe_limit = float(model.spe_limit(conf_level=conf_level))
+    spe_limit = float(model.spe_limit(conf_level=conf_level, judged_rows="fitted"))
     highlight = highlight or {}
 
     x_max = max(float(t2.max()), t2_limit) * 1.14
@@ -496,9 +496,9 @@ def influence_plot(
 
     ax.axvline(t2_limit, color=GREY, ls="--", lw=1)
     ax.axhline(spe_limit, color=GREY, ls="--", lw=1)
-    if label_t2_limit:  # a caller that draws a second T2 limit beside this one labels both itself
+    if label_limits:  # a caller that draws a second pair of limits beside these labels them all itself
         ax.text(t2_limit, 0.99, f" {conf_level:.0%} limit", transform=ax.get_xaxis_transform(), va="top", ha="left", fontsize=8.5, color=GREY)
-    ax.text(0.995, spe_limit, f"{conf_level:.0%} limit", transform=ax.get_yaxis_transform(), va="bottom", ha="right", fontsize=8.5, color=GREY)
+        ax.text(0.995, spe_limit, f"{conf_level:.0%} limit", transform=ax.get_yaxis_transform(), va="bottom", ha="right", fontsize=8.5, color=GREY)
 
     # ``sizes`` carries the same quantity, on the same scale, as the score plot that precedes this one,
     # so a batch keeps its marker size across the pair and can be followed from one to the other.

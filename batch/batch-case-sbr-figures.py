@@ -314,7 +314,8 @@ def main(out_dir: pathlib.Path, data_url: str | None) -> None:
     # for three consecutive samples; the third panel names the tags behind batch 34's SPE at its alarm sample.
     normal = {batch_id: batch for batch_id, batch in trajectories.items() if batch_id not in HIGHLIGHT}
     reference = BatchPLS(n_components=2).fit(normal, quality.loc[list(normal)])
-    monitor = BatchMonitor(reference, conf_level=MONITOR_CONF_LEVEL, spe_statistic="instantaneous").fit(normal)
+    monitor = BatchMonitor(reference, conf_level=MONITOR_CONF_LEVEL, spe_statistic="instantaneous",
+                           spe_judged_rows="fitted").fit(normal)
     results = {batch_id: monitor.monitor(trajectories[batch_id]) for batch_id in HIGHLIGHT}
     t2_alarm = first_sustained_alarm(results[FAULT_FROM_START].t2_alarm)
     spe_alarm = first_sustained_alarm(results[FAULT_PARTWAY].spe_alarm)

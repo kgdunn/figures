@@ -308,9 +308,9 @@ def main() -> None:
     result = model.diagnose(p2_scaled)
     t2 = result.cumulative_hotellings_t2.iloc[:, -1]
     spe = result.spe
-    # Phase-2 subgroups are new rows to the model, so their T2 limit is the one for new rows.
+    # Phase-2 subgroups are new rows to the model, so their T2 and SPE limits are the ones for new rows.
     t2_lim = float(model.hotellings_t2_limit(conf_level=CONF_LEVEL, judged_rows="new"))
-    spe_lim = float(model.spe_limit(conf_level=CONF_LEVEL))
+    spe_lim = float(model.spe_limit(conf_level=CONF_LEVEL, judged_rows="new"))
     print(f"95% T^2 limit: {t2_lim:.2f}   95% SPE limit: {spe_lim:.2f}")
 
     figure_t2_spe(t2, spe, t2_lim, spe_lim, FIGURES_DIR / "Flotation-MSPC-t2-spe.png")
