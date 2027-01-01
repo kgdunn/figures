@@ -23,6 +23,7 @@ mpl.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 from scipy.stats import norm
 
 BLUE, VERMILLION, GREY = "#0072B2", "#D55E00", "#666666"
@@ -65,6 +66,8 @@ def main(outdir: pathlib.Path) -> None:
         panel(ax, mean)
     path = outdir / "capability-uncentered.png"
     fig.savefig(path, dpi=150)
+    with Image.open(path) as image:  # 256 colours: a third of the size
+        image.convert("RGB").quantize(256, dither=Image.Dither.NONE).save(path, optimize=True)
     print(f"wrote {path}")
 
 
