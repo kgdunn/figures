@@ -1,6 +1,6 @@
 """Scatterplot matrices and correlation heat maps for the least-squares chapter.
 
-Six committed PNGs for the covariance-and-correlation section, which
+Seven committed PNGs for the covariance-and-correlation section, which
 previously described these displays without showing any of them:
 
 - ``gas-cylinder-scatterplot-matrix.png``: the ten cylinder readings
@@ -17,6 +17,8 @@ previously described these displays without showing any of them:
   are reordered by hierarchical clustering, so that correlated
   variables gather into blocks along the diagonal instead of being
   scattered through the order the file happens to use.
+- ``distillation-tower-heatmap-orders.png``: the same 27 variables in four
+  orders, for the PDF; the HTML edition has an interactive heat map.
 - ``distillation-tower-scatterplot-matrix.png``: five of those 27
   columns, chosen to span the range of correlation with the outcome
   variable ``VapourPressure`` (strong negative through to strong
@@ -243,6 +245,31 @@ def correlation_heatmap(data: pd.DataFrame, outdir: pathlib.Path, name: str,
     print(f"wrote {outdir / name}")
 
 
+def heatmap_orders(data: pd.DataFrame, outdir: pathlib.Path, name: str, outcome: str) -> None:
+    """The same correlations in the four orders that the chapter compares."""
+    r = data.corr()
+    orders = {
+        "As in the file": list(r.columns),
+        "Clusters, by $1 - r$": cluster_order(r),
+        "Clusters, by $1 - |r|$": cluster_order(r.abs()),
+        f"By $r$ with {outcome}": list(r[outcome].sort_values(ascending=False).index),
+    }
+    fig, axes = plt.subplots(2, 2, figsize=(14, 13.4), layout="constrained")
+    for ax, (title, order) in zip(axes.flat, orders.items(), strict=True):
+        ax.pcolormesh(r.loc[order, order].to_numpy(), cmap="RdBu_r", vmin=-1, vmax=1, edgecolors="white", linewidth=0.6)
+        ax.set_title(title, fontsize=19)
+        ax.set_yticks(np.arange(len(order)) + 0.5, order, fontsize=10.5)
+        ax.set_xticks([])
+        ax.tick_params(length=0)
+        ax.invert_yaxis()
+        ax.set_aspect("equal")
+        for side in ax.spines.values():
+            side.set_visible(False)
+    fig.savefig(outdir / name, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    print(f"wrote {outdir / name}")
+
+
 def near_zero_scatter(data: pd.DataFrame, outdir: pathlib.Path, name: str) -> None:
     """Time against grade: the counter-example, with no pattern to see."""
     r = data["Time"].corr(data["Grade"])
@@ -294,6 +321,7 @@ def main(outdir: pathlib.Path) -> None:
     correlation_heatmap(distillation, outdir,
                         "distillation-tower-correlation-heatmap.png",
                         annotate=False, size=9.5, label_size=11, cluster=True)
+    heatmap_orders(distillation, outdir, "distillation-tower-heatmap-orders.png", "VapourPressure")
     scatterplot_matrix(distillation[DISTILL_SUBSET], outdir,
                        "distillation-tower-scatterplot-matrix.png",
                        marker_size=16, alpha=0.55, filled=True)
