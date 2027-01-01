@@ -1,6 +1,6 @@
 """PCA figures for the food-texture example in the latent variable chapter.
 
-Seven committed PNGs, replacing the base-R output of
+Eight committed PNGs, seven of them replacing the base-R output of
 ``pca-on-food-texture-data.R`` and its companion
 ``pca-on-food-texture-combine-plots.py``:
 
@@ -23,6 +23,8 @@ Seven committed PNGs, replacing the base-R output of
   checks the sum against the score to keep the two in step.
 - ``pca-on-food-texture-scores-and-loadings.png``: the score plot and the
   loading plot side by side, which the chapter reads as a pair.
+- ``pca-on-food-texture-biplot.png``: the biplot, the same scores and
+  loadings on one pair of axes, in the two scalings the chapter compares.
 
 The model is a PCA on the autoscaled data (each column centered to zero
 mean and scaled to unit variance, using the sample standard deviation),
@@ -94,8 +96,8 @@ mpl.rcParams.update(
 )
 
 
-def save(fig, outdir: pathlib.Path, name: str) -> None:
-    fig.savefig(outdir / name, dpi=DPI, bbox_inches="tight")
+def save(fig, outdir: pathlib.Path, name: str, dpi: int = DPI) -> None:
+    fig.savefig(outdir / name, dpi=dpi, bbox_inches="tight")
     plt.close(fig)
     print(f"wrote {outdir / name}")
 
@@ -327,6 +329,49 @@ def scores_and_loadings(scores: np.ndarray, loadings: np.ndarray,
     save(fig, outdir, "pca-on-food-texture-scores-and-loadings.png")
 
 
+def biplot(data: pd.DataFrame, scores: np.ndarray, loadings: np.ndarray, explained: np.ndarray,
+           outdir: pathlib.Path) -> None:
+    """Scores as points and loadings as arrows, in the two scalings.
+
+    The arrows of a panel are all stretched by the same factor, so that they can be seen
+    among the points; this does not change their directions or their relative lengths.
+    """
+    spread = scores.std(axis=0, ddof=1)
+    oil, hardness = VARIABLES.index("Oil"), VARIABLES.index("Hardness")
+    print(f"correlation of Oil and Hardness: {data.corr().iloc[oil, hardness]:.2f}")
+    # Title, points, arrows, stretch of the arrows, limit of the axes, and the place of each name.
+    panels = [
+        ("Scores $t_a$ and loadings $p_a$", scores, loadings, 5, 6,
+         [(2.5, -2.15, "left"), (-2.65, 1.8, "right"), (2.85, 1.1, "left"), (-2.7, -1.4, "right"), (0.77, 4.4, "center")]),
+        ("Scores $t_a / s_a$ and loadings $s_a p_a$", scores / spread, loadings * spread, 2, 3,
+         [(1.72, -0.9, "left"), (-1.77, 0.87, "right"), (1.96, 0.5, "left"), (-1.9, -0.2, "center"), (0.53, 2.05, "center")]),
+    ]
+    fig, axes = plt.subplots(1, 2, figsize=(13, 6.9))
+    for ax, (title, points, arrows, stretch, limit, places) in zip(axes, panels):
+        lengths = np.linalg.norm(arrows, axis=1)
+        cosine = arrows[oil] @ arrows[hardness] / (lengths[oil] * lengths[hardness])
+        print(f"{title}: cosine of the angle between Oil and Hardness {cosine:.2f}")
+        ax.axhline(0, color=GRID, linewidth=1)
+        ax.axvline(0, color=GRID, linewidth=1)
+        ax.plot(points[:, 0], points[:, 1], "o", markersize=7, color=BLUE_FILL, markeredgecolor=BLUE)
+        ax.annotate("33", points[32], xytext=(-9, 0), textcoords="offset points", ha="right", va="center",
+                    fontsize=14, color=BLUE)
+        for name, tip, (x, y, side) in zip(VARIABLES, arrows * stretch, places):
+            ax.annotate("", tip, (0, 0), zorder=4,
+                        arrowprops={"arrowstyle": "-|>", "color": VERMILLION, "linewidth": 2.2,
+                                    "shrinkA": 0, "shrinkB": 0, "mutation_scale": 18})
+            ax.text(x, y, name, color=VERMILLION, ha=side, va="center", fontsize=14, zorder=5)
+        ax.set_xlim(-limit, limit)
+        ax.set_ylim(-limit, limit)
+        # Equal scales on the two axes: without them neither angles nor distances can be read.
+        ax.set_aspect("equal")
+        ax.set_xlabel(f"Component 1 [{100 * explained[0]:.0f}%]")
+        ax.set_ylabel(f"Component 2 [{100 * explained[1]:.0f}%]")
+        ax.set_title(title)
+    fig.tight_layout(w_pad=3)
+    save(fig, outdir, "pca-on-food-texture-biplot.png", dpi=150)
+
+
 def main(outdir: pathlib.Path) -> None:
     data = food_texture()
     scaled, mean, standard_deviation = autoscale(data)
@@ -347,6 +392,7 @@ def main(outdir: pathlib.Path) -> None:
     score_sequence(scores, outdir)
     contribution_plot(scaled, scores, loadings, outdir)
     scores_and_loadings(scores, loadings, explained, outdir)
+    biplot(data, scores, loadings, explained, outdir)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Room-temperature figures for the latent variable chapter.
 
-Five committed PNGs, replacing the base-R output of ``temperature-data.R``,
+Six committed PNGs, five of them replacing the base-R output of ``temperature-data.R``,
 the lattice cube it drew, the empty cube of ``3d-example.R``,
 ``room-temperature-plots.py``, and the Python 2 scripts that pasted panels
 together (``temperature-data-combine.py``,
@@ -14,23 +14,23 @@ together (``temperature-data-combine.py``,
   spreads its weight evenly over four correlated variables.
 - ``temperatures-SPE-after-one-PC.png``: the squared prediction error of
   each observation against a one-component model, with a 95% limit.
+- ``temperatures-SPE-contributions.png``: the SPE contributions of observation
+  51, which has the largest SPE, beside the raw temperatures around it.
 - ``3d-example-empty.png``: an empty box with the two scores on its base
   and the SPE as its height. An exercise asks the reader to describe the
   plot that belongs in it, so it holds no data.
 
-The first four are computed from the published dataset rather than regenerated
+All but the empty box are computed from the published dataset rather than regenerated
 from a random seed, which is what ``room-temperature-plots.py`` did, so the
 figures and the reader's own download agree.
 
 The PCA is on autoscaled data by singular value decomposition, which is
 what ``prcomp(temps, scale=TRUE)`` did.
 
-The 95% limit on the SPE plot follows the original: the 95th percentile of
-the SPE values from the periods that look ordinary (observations 1 to 40
-and 60 to 120), rather than of all the data, so that the upset itself does
-not inflate the limit it is being judged against. The limit was drawn as a
-bare red line before, with no statement of where it came from; it is now
-labelled.
+The SPE is the square root of the sum of the squared residuals, as the chapter
+defines it, and its 95% limit is the one the chapter describes and that
+``spe_limit`` in ``process_improve`` returns: a scaled chi-squared
+distribution fitted to the squared SPE values of all the observations.
 
 Defects in the originals corrected here:
 
@@ -46,7 +46,7 @@ Defects in the originals corrected here:
 
 Usage
 -----
-    uv run --with numpy --with pandas --with matplotlib python room_temperature_pca_figures.py [output_dir]
+    uv run --with numpy --with pandas --with scipy --with matplotlib python room_temperature_pca_figures.py [output_dir]
 """
 
 from __future__ import annotations
@@ -62,6 +62,7 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 BLUE = "#0072B2"
 BLUE_FILL = "#B3D4EA"
@@ -95,8 +96,8 @@ mpl.rcParams.update(
 )
 
 
-def save(fig, outdir: pathlib.Path, name: str) -> None:
-    fig.savefig(outdir / name, dpi=DPI, bbox_inches="tight")
+def save(fig, outdir: pathlib.Path, name: str, dpi: int = DPI) -> None:
+    fig.savefig(outdir / name, dpi=dpi, bbox_inches="tight")
     plt.close(fig)
     print(f"wrote {outdir / name}")
 
@@ -198,11 +199,11 @@ def first_loading(loadings: np.ndarray, outdir: pathlib.Path) -> None:
 def spe_plot(scaled: pd.DataFrame, scores: np.ndarray, loadings: np.ndarray,
              outdir: pathlib.Path) -> None:
     residuals = scaled.to_numpy() - np.outer(scores[:, 0], loadings[:, 0])
-    spe = (residuals**2).sum(axis=1)
-    # The limit comes from the periods that look ordinary, so that the upset
-    # does not inflate the limit it is judged against.
-    ordinary = np.concatenate([spe[:40], spe[59:120]])
-    limit = float(np.quantile(ordinary, 0.95))
+    squared = (residuals**2).sum(axis=1)
+    spe = np.sqrt(squared)
+    mean, variance = squared.mean(), squared.var(ddof=1)
+    scale, freedom = variance / (2 * mean), 2 * mean**2 / variance
+    limit = float(np.sqrt(scale * stats.chi2.ppf(0.95, freedom)))
     above = np.flatnonzero(spe > limit) + 1
     print(f"SPE after 1 component: 95% limit = {limit:.3f}")
     print(f"observations above the limit: {', '.join(str(i) for i in above)}")
@@ -218,10 +219,49 @@ def spe_plot(scaled: pd.DataFrame, scores: np.ndarray, loadings: np.ndarray,
     ax.axhline(limit, color=VERMILLION, linewidth=2)
     ax.annotate(f"95% limit = {limit:.2f}", (2, limit), ha="left", va="bottom",
                 xytext=(0, 8), textcoords="offset points", color=VERMILLION, fontsize=15)
+    largest = int(spe.argmax())
+    ax.annotate(f"observation {largest + 1}", (largest + 1, spe[largest]), ha="left", va="center",
+                xytext=(10, 0), textcoords="offset points", fontsize=15)
     ax.set_xlabel("Time order")
     ax.set_ylabel("SPE after\n1 component")
+    ax.set_ylim(0, 1.12 * spe.max())
     ax.set_xlim(0, len(spe) + 1)
-    save(fig, outdir, "temperatures-SPE-after-one-PC.png")
+    save(fig, outdir, "temperatures-SPE-after-one-PC.png", dpi=150)
+
+
+def spe_contributions(data: pd.DataFrame, scaled: pd.DataFrame, scores: np.ndarray,
+                      loadings: np.ndarray, outdir: pathlib.Path) -> None:
+    """The residuals of the observation with the largest SPE, beside the raw temperatures."""
+    residuals = scaled.to_numpy() - np.outer(scores[:, 0], loadings[:, 0])
+    row = int((residuals**2).sum(axis=1).argmax())
+    before, during = data.iloc[40:50].mean(), data.iloc[50:60].mean()
+    print(f"SPE contributions of observation {row + 1}: "
+          + ", ".join(f"{c} {v:+.2f}" for c, v in zip(CORNERS, residuals[row])))
+    print("mean of observations 51 to 60 minus the mean of 41 to 50 [K]: "
+          + ", ".join(f"{c} {v:+.1f}" for c, v in (during - before).items()))
+
+    fig, (bars, raw) = plt.subplots(1, 2, figsize=(13, 5.2), width_ratios=(1, 1.35))
+    colours = [BLUE, BLUE, VERMILLION, VERMILLION]
+    bars.grid(axis="y", color=GRID, linewidth=0.8)
+    bars.bar([PRETTY[c].replace(" ", "\n") for c in CORNERS], residuals[row], color=colours, width=0.65)
+    bars.axhline(0, color="black", linewidth=1.0)
+    bars.set_ylabel("Contribution to SPE")
+    bars.set_title(f"Observation {row + 1}")
+
+    shown = slice(38, 68)
+    order = np.arange(1, len(data) + 1)[shown]
+    raw.grid(color=GRID, linewidth=0.8)
+    raw.axvline(row + 1, color=GREY, linewidth=1.4, linestyle=":")
+    for corner, colour, style in zip(CORNERS, colours, ("-", "--", "-", "--")):
+        raw.plot(order, data[corner].iloc[shown], style, color=colour, linewidth=2)
+    raw.annotate("back corners", (55.5, 298.2), ha="center", color=VERMILLION)
+    raw.annotate("front corners", (55.5, 290.3), ha="center", color=BLUE)
+    raw.set_ylim(289.5, 299)
+    raw.set_xlabel("Time order")
+    raw.set_ylabel("Temperature [K]")
+    raw.set_title("Raw temperatures")
+    fig.tight_layout(w_pad=3)
+    save(fig, outdir, "temperatures-SPE-contributions.png", dpi=150)
 
 
 def empty_axes(outdir: pathlib.Path) -> None:
@@ -261,6 +301,7 @@ def main(outdir: pathlib.Path) -> None:
     two_and_three_dimensions(data, outdir)
     first_loading(loadings, outdir)
     spe_plot(scaled, scores, loadings, outdir)
+    spe_contributions(data, scaled, scores, loadings, outdir)
     empty_axes(outdir)
 
 
