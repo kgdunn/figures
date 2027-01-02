@@ -256,7 +256,7 @@ def heatmap_orders(data: pd.DataFrame, outdir: pathlib.Path, name: str, outcome:
     }
     fig, axes = plt.subplots(2, 2, figsize=(14, 13.4), layout="constrained")
     for ax, (title, order) in zip(axes.flat, orders.items(), strict=True):
-        ax.pcolormesh(r.loc[order, order].to_numpy(), cmap="RdBu_r", vmin=-1, vmax=1, edgecolors="white", linewidth=0.6)
+        image = ax.pcolormesh(r.loc[order, order].to_numpy(), cmap="RdBu_r", vmin=-1, vmax=1, edgecolors="white", linewidth=0.6)
         ax.set_title(title, fontsize=19)
         ax.set_yticks(np.arange(len(order)) + 0.5, order, fontsize=10.5)
         ax.set_xticks([])
@@ -265,6 +265,10 @@ def heatmap_orders(data: pd.DataFrame, outdir: pathlib.Path, name: str, outcome:
         ax.set_aspect("equal")
         for side in ax.spines.values():
             side.set_visible(False)
+    bar = fig.colorbar(image, ax=axes, orientation="horizontal", shrink=0.35, aspect=28, ticks=[-1, 0, 1], label="r(x, y)")
+    bar.ax.tick_params(labelsize=16)
+    bar.ax.xaxis.label.set_size(17)
+    bar.outline.set_visible(False)
     fig.savefig(outdir / name, dpi=150, bbox_inches="tight")
     plt.close(fig)
     print(f"wrote {outdir / name}")

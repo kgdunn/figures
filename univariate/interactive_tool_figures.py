@@ -5,7 +5,7 @@ random numbers come from the same generator, with the same seeds (``seeded`` and
 ``_static/js/interactive/plot.js`` in the book).
 
 - ``bin-width.png``: 500 packages from each of two packaging lines, in bins of 80, 20 and 4 g.
-- ``clt-loaded-dice.png``: three dice, and the distribution of the average of 1, 2, 5 and 20 throws.
+- ``clt-biased-dice.png``: three dice, and the distribution of the average of 1, 2, 5 and 20 throws.
 - ``qqplot-four-samples.png``: histograms and q-q plots of four samples of 50 values.
 - ``confidence-levels.png``: 40 intervals for a mean at a level of 80%, 95% and 99%.
 
@@ -116,8 +116,8 @@ def bin_width(outdir: pathlib.Path) -> None:
     save(fig, outdir, "bin-width.png")
 
 
-def loaded_dice(outdir: pathlib.Path) -> None:
-    dice = {"Fair die": [1 / 6] * 6, "Mostly 1": [0.55, 0.2, 0.1, 0.05, 0.05, 0.05], "Only 1 and 6": [0.5, 0, 0, 0, 0, 0.5]}
+def biased_dice(outdir: pathlib.Path) -> None:
+    dice = {"Fair die": [1 / 6] * 6, "Mostly 1": [0.55, 0.2, 0.1, 0.05, 0.05, 0.05], "Only 1 and 4": [0.5, 0, 0, 0.5, 0, 0]}
     fig, axes = plt.subplots(3, 4, figsize=(14, 8.6), sharex=True, layout="constrained")
     face, grid = np.arange(1, 7), np.linspace(0.7, 6.3, 500)
     for row, (name, die) in zip(axes, dice.items(), strict=True):
@@ -127,7 +127,7 @@ def loaded_dice(outdir: pathlib.Path) -> None:
             total = np.array([1.0])
             for _ in range(n):
                 total = np.convolve(total, die)
-            value, apart = 1 + np.arange(len(total)) / n, 5 if name == "Only 1 and 6" else 1
+            value, apart = 1 + np.arange(len(total)) / n, 3 if name == "Only 1 and 4" else 1
             shown = total > 1e-6
             ax.bar(value[shown], total[shown], width=0.7 / n if n > 1 else 0.6, color=BLUE)
             if n > 1:
@@ -139,7 +139,7 @@ def loaded_dice(outdir: pathlib.Path) -> None:
         row[0].set_ylabel(name)
     for ax in axes[-1]:
         ax.set_xlabel("Average")
-    save(fig, outdir, "clt-loaded-dice.png")
+    save(fig, outdir, "clt-biased-dice.png")
 
 
 def four_samples(outdir: pathlib.Path) -> None:
@@ -183,7 +183,7 @@ def confidence_levels(outdir: pathlib.Path) -> None:
 
 
 def main(outdir: pathlib.Path) -> None:
-    for figure in (bin_width, loaded_dice, four_samples, confidence_levels):
+    for figure in (bin_width, biased_dice, four_samples, confidence_levels):
         figure(outdir)
 
 
