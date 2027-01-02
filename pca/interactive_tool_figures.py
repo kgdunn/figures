@@ -16,6 +16,7 @@ Usage
 
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
 import warnings
@@ -37,6 +38,8 @@ mpl.rcParams.update({"font.size": 15, "axes.spines.top": False, "axes.spines.rig
 def save(fig: plt.Figure, path: pathlib.Path) -> None:
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
+    if "FIGURE_SCRIPT_CHECK" in os.environ:  # tools/check_figure_scripts.py runs the script, and writes no picture
+        return
     Image.open(path).convert("RGB").quantize(128, dither=Image.Dither.NONE).save(path, optimize=True)  # a third of the size
     print(f"wrote {path}")
 
