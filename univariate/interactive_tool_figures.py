@@ -156,7 +156,9 @@ def four_samples(outdir: pathlib.Path) -> None:
         top.set(xlim=(-4, 4), yticks=[], xlabel="Standardized value")
         top.spines["left"].set_visible(False)
         bottom.fill_between(z, z - half, z + half, color=BLUE, alpha=0.13, linewidth=0)
-        bottom.plot([-4, 4], [-4, 4], color="black", linewidth=1.5, linestyle=(0, (5, 3)))
+        for side in (1, -1):
+            bottom.plot(z, z + side * half, color=VERMILLION, linewidth=1.5, linestyle=(0, (5, 3)))
+        bottom.plot([-4, 4], [-4, 4], color="black", linewidth=1.25)
         for which, color in ((~outside, BLUE), (outside, VERMILLION)):
             bottom.plot(z[which], actual[which], "o", color=color, markersize=6.5)
         bottom.set(xlim=(-2.6, 2.6), ylim=(-4, 4), xlabel="Theoretical quantile")
