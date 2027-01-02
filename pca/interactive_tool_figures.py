@@ -3,7 +3,7 @@
 Each shows the states of its tool side by side, for the PDF and for print, in the colors of the tool and with the
 numbers of the text. The tools are in ``_static/js/interactive/`` of kgdunn/pid-book.
 
-- ``first-component-and-what-is-left.png``: a swarm turned a poor and the best way onto a fixed line, and the score plot.
+- ``first-component-and-what-is-left.png``: a swarm turned onto a fixed line: a poor way, the first and the second component, and the score plot.
 - ``pastry-scores-and-contributions.png``: two pastries in the biplot, and the terms of their scores t1.
 - ``T2-and-SPE-of-a-room.png``: three observations of four thermometers, with the limits for T2 and SPE.
 - ``../pls/pca-pls-least-squares-directions.png``: the lines of PCA, PLS and least squares for the same data.
@@ -77,31 +77,39 @@ def first_component(outdir: pathlib.Path) -> None:
         return m
 
     best = about(0, 0.9) @ p  # turned about the line: any such turn has the same scores
-    fig, axes = plt.subplots(2, 3, figsize=(16, 7.4), layout="constrained", height_ratios=[6.2, 1])
-    states = (("Some direction", about(1, 0.6) @ about(2, 1.15) @ best, 1), ("The first component", best, 1), ("Both components: the score plot", p, 2))
-    for ax, bar, (title, view, found) in zip(axes[0], axes[1], states, strict=True):
+    along = np.array([p[1], np.cross(p[0], p[1]), p[0]])  # the reader looks along the first line, and sees what it left over
+    fig, axes = plt.subplots(4, 2, figsize=(13, 13.6), layout="constrained", height_ratios=[6.2, 1, 6.2, 1])
+    states = (
+        ("Some direction", about(1, 0.6) @ about(2, 1.15) @ best, 1, False),
+        ("The first component", best, 1, False),
+        ("The second component, in what $t_1$ has left over", along, 2, False),
+        ("Both components: the score plot", p, 2, True),
+    )
+    for n, (title, view, found, scores) in enumerate(states):
+        ax, bar = axes[2 * (n // 2), n % 2], axes[2 * (n // 2) + 1, n % 2]
         seen = x @ view.T
         for k in range(3):
             across, upwards = view[:2, k]
             ax.plot([-2.3 * across, 2.3 * across], [-2.3 * upwards, 2.3 * upwards], color=GREY, linewidth=1, linestyle=(0, (3, 4)))
             ax.text(2.6 * across, 2.6 * upwards, f"$x_{k + 1}$", color=GREY, ha="center", va="center")
-        for a, b in seen[:, :2]:
-            ax.plot([a, a] if found == 1 else [0, a], [b, 0] if found == 1 else [b, b], color=ORANGE if found == 1 else "#cccccc", linewidth=1.5)
-        if found == 2:  # the rest points straight at the reader: drawn slanted, as in the tool
-            for a, b, depth in seen:
-                ax.plot([a, a - depth / 2], [b, b - depth / 2], color=ORANGE, linewidth=1.8)
-            ax.text(3.4, -2.55, "rest, drawn slanted", color=ORANGE, ha="right", fontsize=14)
-        ax.plot([-2.95, 2.95], [0, 0], color=BLUE, linewidth=3)
-        ax.plot(seen[:, 0], 0 * seen[:, 0], "o", color=BLUE, markersize=8, alpha=1 if found == 1 else 0.4, markeredgewidth=0)
-        ax.text(3.05, 0, "$t_1$", color=BLUE, fontsize=18, va="center")
-        if found == 2:
+        line, name = (GREEN, "$t_2$") if found == 2 and not scores else (BLUE, "$t_1$")
+        ax.plot([-2.95, 2.95], [0, 0], color=line, linewidth=3)
+        ax.text(3.05, 0, name, color=line, fontsize=18, va="center")
+        if scores:
             ax.plot([0, 0], [-2.6, 2.6], color=GREEN, linewidth=3)
-            ax.plot(0 * seen[:, 1], seen[:, 1], "o", color=GREEN, markersize=8, markeredgewidth=0)
             ax.text(0.12, 2.6, "$t_2$", color=GREEN, fontsize=18, va="center")
+        else:
+            for a, b in seen[:, :2]:
+                ax.plot([a, a], [b, 0], color=ORANGE, linewidth=1.5)
+            ax.plot(seen[:, 0], 0 * seen[:, 0], "o", color=line, markersize=8, markeredgewidth=0)
+        if found == 2 and not scores:  # the first line points at the reader
+            ax.plot(0, 0, "o", color="white", markeredgecolor=BLUE, markeredgewidth=2.2, markersize=15)
+            ax.plot(0, 0, "o", color=BLUE, markersize=6)
+            ax.text(0.2, 0.32, "$t_1$", color=BLUE, fontsize=18, va="center", bbox={"facecolor": "white", "edgecolor": "none", "pad": 1})
         ax.plot(seen[:, 0], seen[:, 1], "o", color="black", markersize=8, markeredgewidth=0)
         ax.set(aspect="equal", xlim=(-3.1, 3.5), ylim=(-2.8, 2.85), title=title)
         ax.axis("off")
-        own = [round(float(seen[:, a].var(ddof=1)), 2) for a in range(found)]
+        own = [round(float((x @ w).var(ddof=1)), 2) for w in ([view[0]] if found == 1 else p[:2])]
         parts, left = [*own, round(3 - sum(own), 2)], 0.0
         for value, name, color in zip(parts, [*["$t_1$", "$t_2$"][:found], "rest"], [*[BLUE, GREEN][:found], ORANGE], strict=True):
             bar.barh(0, value, left=left, height=0.8, color=color)
@@ -109,7 +117,7 @@ def first_component(outdir: pathlib.Path) -> None:
             bar.text(left + value / 2, -0.52, name, ha="center", va="top", color=color)
             left += value
         bar.set(xlim=(0, 3), ylim=(-1.3, 1.15))
-        bar.text(0, 0.5, "Variance of the scores, and the rest" if found == 1 else "Variance of both scores, and the rest", va="bottom")
+        bar.text(0, 0.5, "Variance of the scores, and the rest", va="bottom")
         bar.axis("off")
         print(f"  {title}: {parts}, sum {sum(parts):.2f}")
     save(fig, outdir / "first-component-and-what-is-left.png")
@@ -172,20 +180,19 @@ def room(outdir: pathlib.Path) -> None:
     fig = plt.figure(figsize=(16, 6.4), layout="constrained")
     grid = fig.add_gridspec(3, 2, width_ratios=[1.15, 1])
     ax = fig.add_subplot(grid[:, 0])
-    edge = np.sqrt(t2_limit) * s
-    ax.fill([-edge, edge, edge, -edge], [0, 0, spe_limit, spe_limit], color=BLUE, alpha=0.1)
-    for side in (-edge, edge):
-        ax.plot([side, side], [0, 3.9], "--", color=BLUE, linewidth=2)
+    t2 = (t / s) ** 2
+    ax.fill([0, t2_limit, t2_limit, 0], [0, 0, spe_limit, spe_limit], color=BLUE, alpha=0.1)
+    ax.plot([t2_limit, t2_limit], [0, 3.9], "--", color=BLUE, linewidth=2)
     ax.axhline(spe_limit, linestyle="--", color=ORANGE, linewidth=2)
-    ax.text(edge + 0.12, 3.75, "95% limit for $T^2$", color=BLUE)
-    ax.text(-6.9, spe_limit + 0.07, "95% limit for SPE", color=ORANGE)
-    ax.plot(t, off, "o", color="#9aa3ad", markersize=5)
+    ax.text(t2_limit + 0.06, 3.75, "95% limit for $T^2$", color=BLUE)
+    ax.text(5.95, spe_limit + 0.07, "95% limit for SPE", color=ORANGE, ha="right")
+    ax.plot(t2, off, "o", color="#9aa3ad", markersize=5)
     for row, (number, name) in enumerate(((9, "Warm room"), (51, "Dip at the front"), (131, "Spike at the back left"))):
         i = number - 1
-        ax.plot([0, t[i]], [0, 0], color=BLUE, linewidth=6, solid_capstyle="butt", clip_on=False)
-        ax.plot([t[i], t[i]], [0, off[i]], color=ORANGE, linewidth=2.5)
-        ax.plot(t[i], off[i], "o", color="black", markersize=11)
-        ax.annotate(f"{number}", (t[i], off[i]), xytext=(11, 5), textcoords="offset points", fontweight="bold")
+        ax.plot([0, t2[i]], [0, 0], color=BLUE, linewidth=6, solid_capstyle="butt", clip_on=False)
+        ax.plot([t2[i], t2[i]], [0, off[i]], color=ORANGE, linewidth=2.5)
+        ax.plot(t2[i], off[i], "o", color="black", markersize=11)
+        ax.annotate(f"{number}", (t2[i], off[i]), xytext=(11, 5), textcoords="offset points", fontweight="bold")
         bars = fig.add_subplot(grid[row, 1])
         places = [2, 3, 0, 1]
         bars.bar(range(4), x[i, places], color=GREY, width=0.55)
@@ -193,12 +200,11 @@ def room(outdir: pathlib.Path) -> None:
             bars.text(k, v + np.sign(v) * 0.15, f"{v:+.1f}".replace("-", "\N{MINUS SIGN}"), ha="center", va="bottom" if v > 0 else "top", fontsize=13)
         bars.axhline(0, color="black", linewidth=1)
         bars.set(xlim=(-0.6, 3.6), ylim=(-3.9, 3.4), yticks=[-2, 0, 2], xticks=range(4), xticklabels=["Back left", "Back right", "Front left", "Front right"] if row == 2 else [])
-        t2 = (t[i] / s) ** 2
-        bars.set_title(f"{number}. {name}: $T^2$ = {t2:.2f}, SPE = {off[i]:.2f}", loc="left", fontsize=16)
+        bars.set_title(f"{number}. {name}: $T^2$ = {t2[i]:.2f}, SPE = {off[i]:.2f}", loc="left", fontsize=16)
         if row == 1:
             bars.set_ylabel("Scaled temperatures")
-        print(f"  observation {number}: T2 {t2:.2f}, SPE {off[i]:.2f}, scaled {x[i].round(2).tolist()}")
-    ax.set(xlim=(-7, 7), ylim=(0, 4), xlabel="Along the model: score $t_1$", ylabel="Off the model: SPE")
+        print(f"  observation {number}: T2 {t2[i]:.2f}, SPE {off[i]:.2f}, scaled {x[i].round(2).tolist()}")
+    ax.set(xlim=(0, 6), ylim=(0, 4), xlabel="Along the model: $T^2$", ylabel="Off the model: SPE")
     save(fig, outdir / "T2-and-SPE-of-a-room.png")
 
 
