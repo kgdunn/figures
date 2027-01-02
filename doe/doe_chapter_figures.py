@@ -130,6 +130,20 @@ def curved_surface(t, s):
     return 18 * ts + 10 * s + 60 - 7 * ts**2 - 4 * s**2 - 7.5 * ts * s
 
 
+def ridge_surface(t, s):
+    """The same surface, with a narrow, curved ridge that rises to a much higher top near 364 K and 0.2 g/L.
+
+    It gives the same conversions at every run that the book quotes, and over the region of its first factorial.
+    Changing one variable at a time ends on the side of the ridge. On `curved_surface` itself, whose top is at
+    71.6%, nearly every such search ends within 2 points of the top. The interactive tool `one-at-a-time` of the
+    HTML edition uses the same surface, and a test there compares the two.
+    """
+    ts = (t - 320.0) / 20.0
+    ridge = 0.95 - 0.15 * ts**2
+    bump = 30 * np.exp(-((s - ridge) / 0.15) ** 2 - ((ts - 2.3) / 0.6) ** 2)
+    return curved_surface(t, s) + bump - 40 * np.maximum(0, ridge - 0.15 - s) ** 2
+
+
 def interaction_surface(t, s):
     """A system whose response has a real temperature-by-substrate interaction."""
     ts = (t - 360.0) / 20.0
@@ -215,10 +229,10 @@ def cost_contours(outdir: pathlib.Path) -> None:
     t = np.linspace(316, 386, 400)
     s = np.linspace(0.0, 1.95, 400)
     grid_t, grid_s = np.meshgrid(t, s)
-    yields = curved_surface(grid_t, grid_s)
-    # The surface peaks just above 71.5, so no whole-number level above that
-    # exists; the last level is placed at 71.5 to show how flat the top is.
-    levels = [10, 20, 30, 40, 50, 60, 65, 68, 70, 71, 71.5]
+    yields = ridge_surface(grid_t, grid_s)
+    levels = [10, 20, 30, 40, 50, 60, 65, 70, 75, 80, 85, 90]
+    top = np.unravel_index(yields.argmax(), yields.shape)
+    top_t, top_s = grid_t[top], grid_s[top]
 
     # Temperature is walked first, holding S at 1.5 g/L, then substrate
     # concentration is walked, holding T at the best temperature found.
@@ -227,22 +241,27 @@ def cost_contours(outdir: pathlib.Path) -> None:
     substrate_run = [(330, 1.75), (330, 1.25), (330, 1.0), (330, 0.75)]
     runs = temperature_run + substrate_run
     print("COST path yields:")
-    print(f"  base case  T = {base[0]} K, S = {base[1]} g/L: {curved_surface(*base):.1f}%")
+    print(f"  base case  T = {base[0]} K, S = {base[1]} g/L: {ridge_surface(*base):.1f}%")
     for number, point in enumerate(runs, start=1):
         label = "final" if number == len(runs) else f"run {number}"
-        print(f"  {label:9s} T = {point[0]} K, S = {point[1]} g/L: {curved_surface(*point):.1f}%")
+        print(f"  {label:9s} T = {point[0]} K, S = {point[1]} g/L: {ridge_surface(*point):.1f}%")
+    print(f"  highest    T = {top_t:.0f} K, S = {top_s:.2f} g/L: {yields.max():.1f}%")
 
     for with_markers in (False, True):
         fig, ax = plt.subplots(figsize=(9, 6.5))
         contours = ax.contour(grid_t, grid_s, yields, levels=levels, colors=GREY,
                               linestyles="dotted", linewidths=1.1)
-        ax.clabel(contours, inline=True, fontsize=13, fmt="%g")
+        # One value for each line, at the left end of the lines around the top, where they lie apart.
+        ax.clabel(contours, inline=True, fontsize=13, fmt="%g", manual=[
+            (351, 0.58), (354.8, 0.48), (357.7, 0.4), (360.7, 0.31), (346, 0.83), (340, 0.27), (362, 0.75),
+            (332, 0.25), (369, 0.95), (324, 0.22), (373, 1.25)])
         ax.set_xlim(318, 378)
         ax.set_ylim(0, 1.95)
         ax.set_xlabel("Temperature [K]")
         ax.set_ylabel("Substrate concentration [g/L]")
-        ax.text(0.985, 0.02, "Theoretical conversion profiles (unknown)", fontsize=13,
-                color=GREY, ha="right", transform=ax.transAxes)
+        ax.text(0.985, 0.985, "Theoretical conversion profiles (unknown)", fontsize=13,
+                color=GREY, ha="right", va="top", transform=ax.transAxes,
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 2})
 
         if with_markers:
             # The horizontal leg: the four temperature runs and the base case.
@@ -267,6 +286,11 @@ def cost_contours(outdir: pathlib.Path) -> None:
                         ha="center", va="bottom", color=VERMILLION, zorder=6)
             ax.annotate("Final", (substrate_run[-1][0] + 2.0, substrate_run[-1][1]),
                         fontsize=16, ha="left", va="center", color=VERMILLION, zorder=6)
+            ax.plot(top_t, top_s, "*", color=VERMILLION, markersize=20, zorder=5)
+            ax.annotate(f"Highest: {yields.max():.0f}%", (top_t, top_s), xytext=(371.5, 0.56),
+                        fontsize=16, ha="center", va="center", color=VERMILLION, zorder=6,
+                        bbox={"facecolor": "white", "edgecolor": "none", "pad": 2},
+                        arrowprops={"arrowstyle": "-", "color": VERMILLION, "shrinkB": 8})
 
         name = "COST-contours.png" if with_markers else "COST-contours-no-markers.png"
         save(fig, outdir, name)
