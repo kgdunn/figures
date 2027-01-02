@@ -26,6 +26,7 @@ mpl.use("Agg")
 
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -39,6 +40,7 @@ mpl.rcParams.update({"font.size": 15, "axes.spines.top": False, "axes.spines.rig
 def save(fig: plt.Figure, outdir: pathlib.Path, name: str) -> None:
     fig.savefig(outdir / name, dpi=150, bbox_inches="tight")
     plt.close(fig)
+    Image.open(outdir / name).convert("RGB").quantize(128, dither=Image.Dither.NONE).save(outdir / name, optimize=True)  # a third of the size
     print(f"wrote {outdir / name}")
 
 
