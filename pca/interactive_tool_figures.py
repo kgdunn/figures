@@ -3,8 +3,8 @@
 Each shows the states of its tool side by side, for the PDF and for print, in the colors of the tool and with the
 numbers of the text. The tools are in ``_static/js/interactive/`` of kgdunn/pid-book.
 
-- ``first-component-and-what-is-left.png``: a poor and the best line through a swarm, and the score plot.
-- ``pastry-scores-and-contributions.png``: two pastries in the score plot, and the terms of their scores t1.
+- ``first-component-and-what-is-left.png``: a swarm turned a poor and the best way onto a fixed line, and the score plot.
+- ``pastry-scores-and-contributions.png``: two pastries in the biplot, and the terms of their scores t1.
 - ``T2-and-SPE-of-a-room.png``: three observations of four thermometers, with the limits for T2 and SPE.
 - ``../pls/pca-pls-least-squares-directions.png``: the lines of PCA, PLS and least squares for the same data.
 - ``Q2-and-noise.png``: R2 and Q2 against the number of components, with little and with much noise.
@@ -32,6 +32,7 @@ from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 BLUE, ORANGE, GREEN, VIOLET, PINK, GREY = "#0072B2", "#D55E00", "#009E73", "#6B3FC0", "#C2188A", "#666666"
+LIGHT_ORANGE = "#E89A5B"
 mpl.rcParams.update({"font.size": 15, "axes.spines.top": False, "axes.spines.right": False, "axes.labelsize": 16, "axes.titlesize": 17, "axes.axisbelow": True})
 
 
@@ -64,47 +65,49 @@ def swarm() -> np.ndarray:
 
 
 def first_component(outdir: pathlib.Path) -> None:
+    """As in the tool, the line stays where it is, and the swarm turns with its axes."""
     x = swarm()
-    _, (p1, p2, _) = components(x)
-    turn, tilt, long = 0.62, 0.36, 2.55
-    right = np.array([np.cos(turn), np.sin(turn), 0])
-    up = np.array([-np.sin(tilt) * np.sin(turn), np.sin(tilt) * np.cos(turn), np.cos(tilt)])
-    screen = np.column_stack([right, up])
-    poor = np.array([0.15, -0.55, 0.8]) / np.linalg.norm([0.15, -0.55, 0.8])
-    fig, axes = plt.subplots(2, 3, figsize=(16, 6.9), layout="constrained", height_ratios=[6.2, 1])
-    states = (("Some line", [poor], screen), ("The first component", [p1], screen), ("Both components, seen from the front:\nthe score plot", [p1, p2], np.column_stack([p1, p2])))
-    for ax, bar, (title, lines, view) in zip(axes[0], axes[1], states, strict=True):
-        w = np.array(lines)
-        foot = x @ w.T @ w
-        if len(lines) == 1:
-            for k in range(3):
-                ends = np.outer([-2.3, 2.3], np.eye(3)[k]) @ view
-                ax.plot(*ends.T, color=GREY, linewidth=1, linestyle=(0, (3, 4)))
-                ax.text(*(2.6 * np.eye(3)[k] @ view), f"$x_{k + 1}$", color=GREY, ha="center", va="center")
-            for a, b in zip(x @ view, foot @ view, strict=True):
-                ax.plot(*zip(a, b, strict=True), color=ORANGE, linewidth=1.5)
-            ax.plot(*(foot @ view).T, "o", color=BLUE, markersize=4)
-        else:
-            corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * [2.85, 2.1]
-            ax.fill(*corners.T, color=BLUE, alpha=0.1)
-            ax.text(2.95, 0, "$t_1$", color=BLUE, fontsize=18, va="center")
-            ax.text(0, 2.5, "$t_2$", color=GREEN, fontsize=18, ha="center")
-        for line, color in zip(lines, (BLUE, GREEN), strict=False):
-            ax.plot(*(np.outer([-long, long] if color == BLUE else [-2.3, 2.3], line) @ view).T, color=color, linewidth=3)
-        ax.plot(*(x @ view).T, "o", color="black", markersize=7)
-        ax.set(aspect="equal", xlim=(-3.2, 3.3), ylim=(-2.75, 2.85), title=title)
+    _, p = components(x)
+
+    def about(axis: int, angle: float) -> np.ndarray:
+        c, s = np.cos(angle), np.sin(angle)
+        i, j = [(1, 2), (2, 0), (0, 1)][axis]
+        m = np.eye(3)
+        m[i, i], m[i, j], m[j, i], m[j, j] = c, -s, s, c
+        return m
+
+    best = about(0, 0.9) @ p  # turned about the line: any such turn has the same scores
+    fig, axes = plt.subplots(2, 3, figsize=(16, 7.4), layout="constrained", height_ratios=[6.2, 1])
+    states = (("Some direction", about(1, 0.6) @ about(2, 1.15) @ best, 1), ("The first component", best, 1), ("Both components: the score plot", p, 2))
+    for ax, bar, (title, view, found) in zip(axes[0], axes[1], states, strict=True):
+        seen = x @ view.T
+        for k in range(3):
+            across, upwards = view[:2, k]
+            ax.plot([-2.3 * across, 2.3 * across], [-2.3 * upwards, 2.3 * upwards], color=GREY, linewidth=1, linestyle=(0, (3, 4)))
+            ax.text(2.6 * across, 2.6 * upwards, f"$x_{k + 1}$", color=GREY, ha="center", va="center")
+        for a, b in seen[:, :2]:
+            ax.plot([a, a] if found == 1 else [0, a], [b, 0] if found == 1 else [b, b], color=ORANGE if found == 1 else "#cccccc", linewidth=1.5)
+        ax.plot([-2.95, 2.95], [0, 0], color=BLUE, linewidth=3)
+        ax.plot(seen[:, 0], 0 * seen[:, 0], "o", color=BLUE, markersize=8, alpha=1 if found == 1 else 0.4, markeredgewidth=0)
+        ax.text(3.05, 0, "$t_1$", color=BLUE, fontsize=18, va="center")
+        if found == 2:
+            ax.plot([0, 0], [-2.6, 2.6], color=GREEN, linewidth=3)
+            ax.plot(0 * seen[:, 1], seen[:, 1], "o", color=GREEN, markersize=8, markeredgewidth=0)
+            ax.text(0.12, 2.6, "$t_2$", color=GREEN, fontsize=18, va="center")
+        ax.plot(seen[:, 0], seen[:, 1], "o", color="black", markersize=8, markeredgewidth=0)
+        ax.set(aspect="equal", xlim=(-3.1, 3.5), ylim=(-2.8, 2.85), title=title)
         ax.axis("off")
-        own = [round(float((x @ line).var(ddof=1)), 2) for line in lines]
-        parts = [*own, round(3 - sum(own), 2)]
-        left = 0.0
-        for value, name, color in zip(parts, [*["scores $t_1$", "scores $t_2$"][: len(own)], "residuals"], [*[BLUE, GREEN][: len(own)], ORANGE], strict=True):
+        own = [round(float(seen[:, a].var(ddof=1)), 2) for a in range(found)]
+        parts, left = [*own, round(3 - sum(own), 2)], 0.0
+        for value, name, color in zip(parts, [*["$t_1$", "$t_2$"][:found], "rest"], [*[BLUE, GREEN][:found], ORANGE], strict=True):
             bar.barh(0, value, left=left, height=0.8, color=color)
             bar.text(left + value / 2, 0, f"{value:.2f}", ha="center", va="center", color="white", fontsize=16 if value > 0.3 else 11, fontweight="bold")
-            bar.text(left + value / 2 if value > 0.3 else 3, -0.52 if value > 0.3 else 0.5, name, ha="center" if value > 0.3 else "right", va="top" if value > 0.3 else "bottom", color=color)
+            bar.text(left + value / 2, -0.52, name, ha="center", va="top", color=color)
             left += value
-        bar.set(xlim=(0, 3), ylim=(-1.3, 1.1))
+        bar.set(xlim=(0, 3), ylim=(-1.3, 1.15))
+        bar.text(0, 0.5, "Variance of the scores, and the rest" if found == 1 else "Variance of both scores, and the rest", va="bottom")
         bar.axis("off")
-        print(f"  {title.splitlines()[0]}: {parts}, sum {sum(parts):.2f}")
+        print(f"  {title}: {parts}, sum {sum(parts):.2f}")
     save(fig, outdir / "first-component-and-what-is-left.png")
 
 
@@ -122,23 +125,28 @@ def contributions(outdir: pathlib.Path) -> None:
     x = autoscale(food)
     variance, p = components(x)
     t = x @ p.T
-    fig, (ax, *rows) = plt.subplots(1, 3, figsize=(16, 6), layout="constrained", width_ratios=[1.35, 1, 1])
+    fig, (ax, *panels) = plt.subplots(1, 3, figsize=(17, 6), layout="constrained", width_ratios=[1.25, 1, 1])
     ax.axhline(0, color="black", linewidth=0.8)
     ax.axvline(0, color="black", linewidth=0.8)
     ax.plot(t[:, 0], t[:, 1], "o", color="#9aa3ad", markersize=7)
-    for number, color, bars in ((33, ORANGE, rows[0]), (36, BLUE, rows[1])):
+    places = ((8, -12), (-4, 10), (6, 4), (-6, -14), (4, 8))  # of the names, in points from the tips
+    for name, (a, b), (dx, dy) in zip(food.columns, 5 * p[:2].T, places, strict=True):  # as in the biplot of the text
+        ax.annotate("", (a, b), (0, 0), arrowprops={"arrowstyle": "-|>", "color": LIGHT_ORANGE, "linewidth": 2.2, "shrinkA": 0, "shrinkB": 0, "mutation_scale": 18})
+        ax.annotate(name, (a, b), xytext=(dx, dy), textcoords="offset points", color="#c96a1c", ha="left" if dx > 0 else "right", va="center")
+    for number, bars in zip((33, 36), panels, strict=True):
         i = number - 1
-        ax.plot([0, t[i, 0]], [t[i, 1]] * 2, color=color, linewidth=3)
-        ax.plot(*t[i, :2], "o", color=color, markersize=13)
-        ax.annotate(f"{number}", t[i, :2], xytext=(0, -24), textcoords="offset points", ha="center", color=color, fontweight="bold")
+        ax.plot([0, t[i, 0]], [t[i, 1]] * 2, color=BLUE, linewidth=3)
+        ax.plot(*t[i, :2], "o", color=BLUE, markersize=13)
+        ax.annotate(f"{number}", t[i, :2], xytext=(0, 12), textcoords="offset points", ha="center", color=BLUE, fontweight="bold")
         terms = x[i] * p[0]
-        bars.barh(range(5), terms, color=color, height=0.6)
-        for k, v in enumerate(adding(terms)):
-            bars.text(v + np.sign(v) * 0.05, k, f"{v:+.2f}".replace("-", "\N{MINUS SIGN}"), va="center", ha="left" if v > 0 else "right")
-        bars.axvline(0, color="black", linewidth=1)
-        bars.set(yticks=range(5), yticklabels=food.columns if number == 33 else [], ylim=(4.6, -0.6), xlim=(-1.9, 0.35) if number == 33 else (-0.5, 1.75), xlabel="Contribution to $t_1$", title=f"Pastry {number}: $t_1$ = {t[i, 0]:.2f}".replace("-", "\N{MINUS SIGN}"))
+        bars.bar(range(5), terms, color=BLUE, width=0.6)
+        for k, (v, words) in enumerate(zip(terms, adding(terms), strict=True)):
+            bars.text(k, v + np.sign(v) * 0.05, f"{words:+.2f}".replace("-", "\N{MINUS SIGN}"), ha="center", va="bottom" if v > 0 else "top")
+        bars.axhline(0, color="black", linewidth=1)
+        bars.set(xticks=range(5), ylim=(-1.7, 1.7), title=f"Pastry {number}: $t_1$ = {t[i, 0]:.2f}".replace("-", "\N{MINUS SIGN}"), ylabel="Contribution to $t_1$" if number == 33 else "")
+        bars.set_xticklabels(food.columns, fontsize=13)
         print(f"  pastry {number}: {terms.round(3).tolist()}, sum {terms.sum():.3f}")
-    ax.set(xlabel=f"Score $t_1$ [{variance[0] / 5:.0%}]", ylabel=f"Score $t_2$ [{variance[1] / 5:.0%}]", xlim=(-4.8, 4.4), ylim=(-3.4, 3))
+    ax.set(xlabel=f"Score $t_1$ [{variance[0] / 5:.0%}]", ylabel=f"Score $t_2$ [{variance[1] / 5:.0%}]", xlim=(-4.9, 4.9), ylim=(-3.4, 4.7))
     save(fig, outdir / "pastry-scores-and-contributions.png")
 
 
