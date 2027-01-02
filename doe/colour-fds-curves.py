@@ -26,7 +26,7 @@ for crit, budget, colour, style, width in VARIANTS:
     ax.plot(frac, pv, color=colour, ls=style, lw=width, marker=marker, ms=4, label=label)
 
 ax.set_xlabel("Fraction of design space")
-ax.set_ylabel("Scaled prediction variance")
+ax.set_ylabel(r"Prediction variance [units of $\sigma^2$]")
 ax.set_xlim(0, 1)
 ax.set_ylim(bottom=0)
 ax.grid(alpha=0.25)

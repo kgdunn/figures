@@ -11,7 +11,7 @@ run's compound, its pH, its concentration and its co-solvent. Colour is the chro
 is the pH level (down triangle low, circle high); marker size grows with the concentration; the
 marker is open at the low co-solvent and filled at the high. Each score axis carries the percent of
 the response variance its component explains, in square brackets.
-Right: the W* factor weights (24 model terms) and the C response-point weights (ten time points) on
+Right: the W* factor weights (29 model terms) and the C response-point weights (ten time points) on
 the same axes. Each compound term (main effect or interaction) is coloured like its compound in the
 score plot; the other factor terms are black; the time points are red. Regenerates
 ``colour-pls-interaction-scores-loadings.png``.
@@ -22,7 +22,7 @@ import numpy as np
 from matplotlib.lines import Line2D
 from patsy import dmatrix
 
-from colour_case_study import CONT, COMPOUND_LEVELS, build_design, simulate_curves
+from colour_case_study import CONT, COMPOUND_LEVELS, N_COMPONENTS, RHS, build_design, developed, simulate_curves
 from process_improve.multivariate.methods import PLS
 
 design = build_design("i_optimal", budget=60)
@@ -30,14 +30,12 @@ curves = simulate_curves(design)
 
 adf = design.design[["compound"] + list(CONT)].copy()
 adf["compound"] = adf["compound"].astype(str)
-rhs = ("C(compound, Sum)*co_solvent + C(compound, Sum)*pH "
-       "+ C(compound, Sum)*temperature + concentration")
-X_int = dmatrix(rhs, adf, return_type="dataframe").drop(columns=["Intercept"])
+X_int = dmatrix(RHS, adf, return_type="dataframe").drop(columns=["Intercept"])
 
-pls = PLS(n_components=3, scale=True).fit(X_int, curves)
+pls = PLS(n_components=N_COMPONENTS, scale=True).fit(X_int, developed(curves))
 scores = np.asarray(pls.scores_)
-wstar = pls.direct_weights_          # X-space weights (24 model terms)
-cweights = pls.y_weights_            # Y-space weights (ten time points t0..t9)
+wstar = pls.direct_weights_          # X-space weights (29 model terms)
+cweights = pls.y_weights_            # Y-space weights (nine readings t1..t9)
 r2 = np.asarray(pls.r2_cumulative_).ravel()
 r2_1 = r2[0]
 r2_2 = r2[1] - r2[0]
@@ -92,7 +90,7 @@ axS.legend(handles=enc_handles, frameon=False, fontsize=8, loc="lower right", ha
 axS.grid(alpha=0.2)
 
 
-# --- Panel B: W* (24 model terms) and C (ten time points) loadings ---
+# --- Panel B: W* (29 model terms) and C (nine readings) loadings ---
 def short(name):
     return name.replace("C(compound, Sum)[S.", "cmp").replace("]", "").replace("co_solvent", "cosolv")
 
@@ -105,7 +103,7 @@ wcolours = [compound_colour[term_compound(n)] if term_compound(n) else "black" f
 axL.scatter(wstar.iloc[:, 0], wstar.iloc[:, 1], s=44, c=wcolours, marker="o",
             edgecolor="w", linewidth=0.5, zorder=3)
 
-# The twenty compound terms sit in one tight cluster, too dense for labels beside the markers.
+# The twenty-five compound terms sit in one tight cluster, too dense for labels beside the markers.
 # Their labels go in a column to the right of the cluster, in the same top-to-bottom order as the
 # points, each joined to its marker by a thin leader line; the four process-factor labels stay
 # beside their own markers. Deterministic, so the layout is reproducible.
@@ -134,13 +132,13 @@ axL.set_xlim(allxy[:, 0].min() - padx, allxy[:, 0].max() + padx)
 axL.set_ylim(min(allxy[:, 1].min(), y_top - len(cmp_names) * row) - pady,
              max(allxy[:, 1].max(), y_top) + pady)
 
-# Time points t0 -> t9: red circles (no connecting line; it clashed with the label leader lines).
+# Readings t1 -> t9: red circles (no connecting line; it clashed with the label leader lines).
 tvals = cweights.iloc[:, :2].to_numpy()
 axL.scatter(tvals[:, 0], tvals[:, 1], s=40, color="#c0392b", marker="o", edgecolor="w",
             linewidth=0.5, zorder=3)
-# Label t0 beside its marker; pull t2, t5 and t9 out to the right and fan them by height, each with
+# Pull t1, t5 and t9 out to the right and fan them by height, each with
 # a leader line in the same style as the model-term labels, since those time points sit in a cluster.
-tp_offsets = {"t0": (-8, -10), "t2": (20, -16), "t5": (24, 0), "t9": (20, 16)}
+tp_offsets = {"t1": (20, -16), "t5": (24, 0), "t9": (20, 16)}
 for lbl, off in tp_offsets.items():
     i = list(cweights.index).index(lbl)
     axL.annotate(lbl, tvals[i], fontsize=8, color="#7a2318", va="center",
@@ -163,4 +161,4 @@ fig.tight_layout()
 fig.savefig("colour-pls-interaction-scores-loadings.png", dpi=300, facecolor="w", edgecolor="w",
             transparent=True)
 print("saved colour-pls-interaction-scores-loadings.png")
-print("r2_cumulative (3 comp):", np.round(r2, 3))
+print("r2_cumulative:", np.round(r2, 3))

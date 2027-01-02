@@ -67,7 +67,7 @@ tvals = cweights.iloc[:, :2].to_numpy()
 axL.plot(tvals[:, 0], tvals[:, 1], color="#c0392b", lw=1.0, alpha=0.6, zorder=2)
 axL.scatter(tvals[:, 0], tvals[:, 1], s=40, color="#c0392b", marker="s", edgecolor="w",
             linewidth=0.5, zorder=3)
-for lbl, offset in (("t0", (4, -9)), ("t4", (10, -4)), ("t9", (4, -9))):
+for lbl, offset in (("t1", (8, 4)), ("t9", (4, -9))):
     i = list(cweights.index).index(lbl)
     axL.annotate(lbl, tvals[i], fontsize=8, color="#7a2318", xytext=offset,
                  textcoords="offset points")

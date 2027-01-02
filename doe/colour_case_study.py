@@ -144,9 +144,14 @@ def model_matrix(design) -> pd.DataFrame:
     return pd.concat([X, dummies], axis=1)
 
 
-def fit_profile_pls(design, curves, *, n_components: int = 5) -> PLS:
-    """PLS on raw X and raw curves; scale=True standardises both blocks internally."""
-    return PLS(n_components=n_components, scale=True).fit(model_matrix(design), curves)
+def developed(curves) -> pd.DataFrame:
+    """The readings t1 to t9: t0 is taken before any colour forms, so it is measurement noise only."""
+    return curves.drop(columns="t0")
+
+
+def fit_profile_pls(design, curves, *, n_components: int = 2) -> PLS:
+    """PLS on raw X and the raw developed curves; scale=True standardises both blocks internally."""
+    return PLS(n_components=n_components, scale=True).fit(model_matrix(design), developed(curves))
 
 
 def evaluate(design, *, n_samples: int = 60_000, seed: int = 1) -> dict:
@@ -183,8 +188,10 @@ def shape_distance_to_reference(design, curves) -> pd.Series:
 # ---------------------------------------------------------------------------
 
 #: Right-hand side shared by the interaction analysis, its PLS twin, and the inversion.
-RHS = ("C(compound, Sum)*co_solvent + C(compound, Sum)*pH "
-       "+ C(compound, Sum)*temperature + concentration")
+RHS = "C(compound, Sum)*(concentration + co_solvent + pH + temperature)"
+
+#: The number of components of the interaction PLS: after the sixth, each adds less than 0.01 to Q2Y.
+N_COMPONENTS = 6
 
 
 def _analysis_frame(design) -> pd.DataFrame:
@@ -195,7 +202,7 @@ def _analysis_frame(design) -> pd.DataFrame:
 
 
 def interaction_matrix(design):
-    """Return (X_int, design_info): the 24-term interaction model matrix (Intercept dropped) and
+    """Return (X_int, design_info): the 29-term interaction model matrix (Intercept dropped) and
     the patsy design_info, so new rows are encoded with the same contrasts and column order."""
     full = dmatrix(RHS, _analysis_frame(design), return_type="dataframe")
     return full.drop(columns=["Intercept"]), full.design_info
@@ -220,7 +227,7 @@ def encode_row(design_info, compound: str, coded) -> pd.DataFrame:
 # The six-level chromogen can be written with three contrast codings that span the
 # same model space. Ordinary least squares (a full-rank fit) is invariant to the choice;
 # a truncated, scaled PLS is not, which shows up in the SPE/T2 diagnostics and in the
-# score-matching model inversion. Only a full-rank curve match is coding-invariant.
+# scores. The model inversion uses the full-rank fit, so it is coding-invariant.
 # ---------------------------------------------------------------------------
 
 #: The three codings, as interaction right-hand sides. ``sum`` writes each compound as a
@@ -228,12 +235,9 @@ def encode_row(design_info, compound: str, coded) -> pd.DataFrame:
 #: the rest); ``treatment`` measures each compound against a reference level (all-zero row);
 #: ``cell_means`` gives every compound its own indicator (no intercept, no dropped level).
 CODINGS = {
-    "sum": ("C(compound, Sum)*co_solvent + C(compound, Sum)*pH "
-            "+ C(compound, Sum)*temperature + concentration"),
-    "treatment": ("C(compound, Treatment)*co_solvent + C(compound, Treatment)*pH "
-                  "+ C(compound, Treatment)*temperature + concentration"),
-    "cell_means": ("0 + C(compound)*co_solvent + C(compound)*pH "
-                   "+ C(compound)*temperature + concentration"),
+    "sum": RHS,
+    "treatment": RHS.replace("Sum", "Treatment"),
+    "cell_means": "0 + C(compound)*(concentration + co_solvent + pH + temperature)",
 }
 
 
@@ -248,10 +252,10 @@ def coded_matrix(design, coding: str = "sum", *, order=None):
     return full.drop(columns=["Intercept"], errors="ignore"), full.design_info
 
 
-def fit_coding(design, curves, coding: str = "sum", *, order=None, n_components: int = 3):
-    """Fit the 3-component interaction PLS under one coding; return (pls, design_info)."""
+def fit_coding(design, curves, coding: str = "sum", *, order=None, n_components: int = N_COMPONENTS):
+    """Fit the interaction PLS to the developed curves under one coding; return (pls, design_info)."""
     X, design_info = coded_matrix(design, coding, order=order)
-    return PLS(n_components=n_components, scale=True).fit(X, curves), design_info
+    return PLS(n_components=n_components, scale=True).fit(X, developed(curves)), design_info
 
 
 def ground_truth_curve(compound: str, coded, *, noise_sd: float = 0.0, rng=None) -> np.ndarray:
@@ -289,44 +293,36 @@ def shape_floor(compound: str, reference: str = "A", include_t0: bool = False) -
     return float(np.sqrt(np.mean((a * shp[sl] - goal[sl]) ** 2))), a
 
 
-def curve_match_inversion(design, curves, coding: str = "sum",
-                          compounds=("B", "C", "D", "E", "F")) -> pd.DataFrame:
-    """Coding-invariant inversion: for each compound, the continuous settings whose *predicted
-    ten-point curve* is closest (least squares) to the reference goal curve (chromogen A at the
-    centre point).
+def curve_model(design, curves):
+    """The full-rank least-squares fit of the interaction model to each developed reading.
 
-    Uses the full-rank ordinary-least-squares fit of the interaction model, so the predicted curve,
-    and therefore this inversion, does not depend on the categorical coding (verify by passing a
-    different ``coding``: the coded settings agree to ~1e-13). The curve match is over-determined
-    (ten time points, four factors), so it returns the least-squares closest curve rather than an
-    exact score match. Columns match :func:`invert_to_factors`.
+    Returns ``row(compound, coded)``, which encodes one setting, and the coefficient matrix, one
+    column per reading: ``row(...) @ beta`` is a predicted curve, whatever the categorical coding.
     """
     adf = _analysis_frame(design)
-    full = dmatrix(CODINGS[coding], adf, return_type="dataframe")   # keep the intercept: full rank
-    design_info = full.design_info
-    beta = np.linalg.lstsq(full.to_numpy(), curves.to_numpy(), rcond=None)[0]
+    full = dmatrix(RHS, adf, return_type="dataframe")
+    beta = np.linalg.lstsq(full.to_numpy(), developed(curves).to_numpy(), rcond=None)[0]
 
-    def curve_of(compound, coded):
-        row = pd.DataFrame({
-            "compound": pd.Categorical([compound], categories=COMPOUND_LEVELS),
-            "concentration": [coded[0]], "co_solvent": [coded[1]], "pH": [coded[2]], "temperature": [coded[3]],
-        })
-        x = build_design_matrices([design_info], row, return_type="dataframe")[0].to_numpy().ravel()
-        return x @ beta
+    def row(compound, coded):
+        frame = pd.DataFrame({"compound": pd.Categorical([compound], categories=COMPOUND_LEVELS),
+                              **{n: [v] for n, v in zip(CONT, coded)}})
+        return build_design_matrices([full.design_info], frame)[0][0]
 
-    y_goal = curve_of("A", [0.0, 0.0, 0.0, 0.0])
-    recs = {}
-    for cmp in compounds:
-        y0 = curve_of(cmp, [0.0, 0.0, 0.0, 0.0])
-        jac = np.column_stack([curve_of(cmp, [float(k == j) for k in range(4)]) - y0 for j in range(4)])
-        c_sol, *_ = np.linalg.lstsq(jac, y_goal - y0, rcond=None)
-        real = coded_to_real(c_sol)
-        rec = {f"{n}_coded": float(c_sol[i]) for i, n in enumerate(CONT)}
-        rec.update({n: float(real[n]) for n in CONT})
-        rec["resid"] = float(np.linalg.norm(jac @ c_sol - (y_goal - y0)))
-        rec["in_range"] = bool(np.all(np.abs(c_sol) <= 1.0 + 1e-9))
-        recs[cmp] = rec
-    return pd.DataFrame(recs).T
+    return row, beta
+
+
+def invert_curve(row, beta, compound: str, *, keep: float | None = 0.1) -> np.ndarray:
+    """The smallest move from the centre, in coded units, that brings the predicted curve of
+    ``compound`` closest to that of chromogen A at the centre.
+
+    With the compound fixed, the factors change the predicted curve in one direction that the data
+    determine; the other three singular values are at the level of the noise. ``keep`` leaves out the
+    directions with a singular value below that fraction of the largest; ``None`` keeps all four.
+    """
+    centre = row(compound, np.zeros(4))
+    steps = (np.array([row(compound, unit) - centre for unit in np.eye(4)]) @ beta).T
+    goal = row("A", np.zeros(4)) @ beta
+    return np.linalg.lstsq(steps, goal - centre @ beta, rcond=keep)[0]
 
 
 def coded_to_real(coded) -> dict:
@@ -379,37 +375,3 @@ def goal_projection(pls, design_info) -> dict:
         "spe_limit": float(pls.spe_limit(0.95)),
         "t2_limit": float(pls.hotellings_t2_limit(0.95, judged_rows="new")),
     }
-
-
-def invert_to_factors(pls, design_info, target_score, compounds=("B", "C", "D", "E", "F")) -> pd.DataFrame:
-    """Minimum-adjustment inversion: for each compound, the coded continuous settings whose score
-    matches ``target_score``.
-
-    With sum coding and the compound fixed, the score map is affine in the four continuous factors,
-    so ``score(c) = t0 + M c`` (M is n_components x 4). Matching a 3-component target leaves one
-    free direction (the operating window); ``lstsq`` returns the minimum-norm (least-adjustment)
-    solution. Columns: the four coded settings, the four real-unit settings, the score residual,
-    and ``in_range`` (all coded settings within [-1, 1]).
-    """
-    cols = list(pls.direct_weights_.index)
-    center = pls._x_scaler.center_.reindex(cols).to_numpy()
-    scale = pls._x_scaler.scale_.reindex(cols).to_numpy()
-    weights = pls.direct_weights_.to_numpy()
-    target = np.asarray(target_score)
-
-    def score_of(compound, coded):
-        x = encode_row(design_info, compound, coded).reindex(columns=cols, fill_value=0.0).to_numpy().ravel()
-        return ((x - center) / scale) @ weights
-
-    recs = {}
-    for cmp in compounds:
-        t0 = score_of(cmp, [0.0, 0.0, 0.0, 0.0])
-        jac = np.column_stack([score_of(cmp, [float(k == j) for k in range(4)]) - t0 for j in range(4)])
-        c_sol, *_ = np.linalg.lstsq(jac, target - t0, rcond=None)
-        real = coded_to_real(c_sol)
-        rec = {f"{n}_coded": float(c_sol[i]) for i, n in enumerate(CONT)}
-        rec.update({n: float(real[n]) for n in CONT})
-        rec["resid"] = float(np.linalg.norm(jac @ c_sol - (target - t0)))
-        rec["in_range"] = bool(np.all(np.abs(c_sol) <= 1.0 + 1e-9))
-        recs[cmp] = rec
-    return pd.DataFrame(recs).T

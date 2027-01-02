@@ -18,7 +18,7 @@ import io
 import matplotlib.pyplot as plt
 import numpy as np
 
-from colour_case_study import COMPOUND_LEVELS, build_design, fit_coding, simulate_curves
+from colour_case_study import COMPOUND_LEVELS, N_COMPONENTS, build_design, fit_coding, simulate_curves
 
 design = build_design("i_optimal", budget=60)
 curves = simulate_curves(design)
@@ -58,7 +58,7 @@ for ax, (title, coding, order) in zip(axes.ravel(), panels):
     ax.grid(axis="y", alpha=0.2)
 
 for ax in axes[:, 0]:
-    ax.set_ylabel("Hotelling's $T^2$ (3 components)")
+    ax.set_ylabel(f"Hotelling's $T^2$ ({N_COMPONENTS} components)")
 for ax in axes[1, :]:
     ax.set_xlabel("chromogen")
 fig.suptitle("Diagnostic leverage depends on the categorical coding, not on the chemistry",
