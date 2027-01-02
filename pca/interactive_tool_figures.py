@@ -87,6 +87,10 @@ def first_component(outdir: pathlib.Path) -> None:
             ax.text(2.6 * across, 2.6 * upwards, f"$x_{k + 1}$", color=GREY, ha="center", va="center")
         for a, b in seen[:, :2]:
             ax.plot([a, a] if found == 1 else [0, a], [b, 0] if found == 1 else [b, b], color=ORANGE if found == 1 else "#cccccc", linewidth=1.5)
+        if found == 2:  # the rest points straight at the reader: drawn slanted, as in the tool
+            for a, b, depth in seen:
+                ax.plot([a, a - depth / 2], [b, b - depth / 2], color=ORANGE, linewidth=1.8)
+            ax.text(3.4, -2.55, "rest, drawn slanted", color=ORANGE, ha="right", fontsize=14)
         ax.plot([-2.95, 2.95], [0, 0], color=BLUE, linewidth=3)
         ax.plot(seen[:, 0], 0 * seen[:, 0], "o", color=BLUE, markersize=8, alpha=1 if found == 1 else 0.4, markeredgewidth=0)
         ax.text(3.05, 0, "$t_1$", color=BLUE, fontsize=18, va="center")
